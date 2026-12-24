@@ -1,0 +1,1791 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SiLog — UI Prototype & Wireframe Interaktif (7 Layar x 4 State)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes silogPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .skeleton-shimmer {
+      animation: silogPulse 1.5s ease-in-out infinite;
+    }
+    @keyframes silogSpin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner {
+      animation: silogSpin 0.85s linear infinite;
+    }
+    .frame-highlight {
+      box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.35), 0 20px 25px -5px rgba(15, 23, 42, 0.12);
+      transition: box-shadow 0.3s ease;
+    }
+    .mobile-frame {
+      width: 360px;
+      min-height: 800px;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    /* Custom scrollbar ringan agar tampilan wireframe tetap bersih */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-200 text-[#0F172A] font-sans antialiased min-h-screen">
+
+  <!-- ===================================================================== -->
+  <!-- BILAH KONTROL PRATINJAU (STICKY HEADER — DI LUAR FRAME MOBILE)        -->
+  <!-- ===================================================================== -->
+  <header id="prototype-toolbar" class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-300 shadow-sm">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <!-- Brand & Info -->
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-[#1D4ED8] text-white flex items-center justify-center font-bold text-sm tracking-tight shadow-sm">
+              SL
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-sm sm:text-base font-bold text-[#0F172A] leading-tight">
+                  SiLog UI Prototype &amp; Wireframe Figma
+                </h1>
+                <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-[#1D4ED8] border border-blue-200">
+                  360×800 • MD3
+                </span>
+              </div>
+              <p class="text-xs text-slate-500">
+                Distribusi Perishable Berbasis FEFO, Kapasitas Muatan Kendaraan &amp; Offline-First
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="resetDemoData()"
+            class="xl:hidden px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition"
+          >
+            Reset Demo
+          </button>
+        </div>
+
+        <!-- Switchers: Aktor, State, Mode Tampilan -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Filter Aktor -->
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Filter Aktor">
+            <span class="text-[11px] font-semibold text-slate-500 px-2 hidden sm:inline">Aktor:</span>
+            <button type="button" data-actor-btn="all" onclick="setActorFilter('all')" class="actor-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Semua Layar</button>
+            <button type="button" data-actor-btn="penyelia" onclick="setActorFilter('penyelia')" class="actor-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Operator</button>
+            <button type="button" data-actor-btn="gudang" onclick="setActorFilter('gudang')" class="actor-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Petugas Gudang</button>
+            <button type="button" data-actor-btn="pengemudi" onclick="setActorFilter('pengemudi')" class="actor-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Pengemudi / Kurir</button>
+          </div>
+
+          <!-- Simulasi State Layar -->
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Simulasi State Layar">
+            <span class="text-[11px] font-semibold text-slate-500 px-2 hidden sm:inline">State:</span>
+            <button type="button" data-state-btn="normal" onclick="setGlobalState('normal')" class="state-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Normal</button>
+            <button type="button" data-state-btn="empty" onclick="setGlobalState('empty')" class="state-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Kosong</button>
+            <button type="button" data-state-btn="loading" onclick="setGlobalState('loading')" class="state-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Memuat</button>
+            <button type="button" data-state-btn="error" onclick="setGlobalState('error')" class="state-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Gagal</button>
+          </div>
+
+          <!-- Mode Tampilan -->
+          <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200" role="group" aria-label="Mode Tampilan">
+            <button type="button" data-mode-btn="grid" onclick="setViewMode('grid')" class="mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Grid Peta Navigasi</button>
+            <button type="button" data-mode-btn="interactive" onclick="setViewMode('interactive')" class="mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition">Mode Interaktif</button>
+          </div>
+
+          <button
+            type="button"
+            onclick="resetDemoData()"
+            class="hidden xl:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 shadow-sm transition"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset Demo
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Bar Ringkas di Toolbar -->
+      <div class="mt-2.5 pt-2 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <div class="flex flex-wrap items-center gap-3">
+          <span>
+            Peran Aktif Simulasi:
+            <strong id="toolbar-active-actor" class="text-[#1D4ED8]">Raka Pratama (SPV-01 • Operator)</strong>
+          </span>
+          <span class="text-slate-300">|</span>
+          <span>
+            Koneksi Offline-First:
+            <button type="button" onclick="toggleConnectionMode()" id="toolbar-connection-badge" class="inline-flex items-center gap-1 font-semibold underline decoration-dotted cursor-pointer">
+              Online • Tersinkron
+            </button>
+          </span>
+        </div>
+        <div id="toolbar-toast" class="text-xs font-medium text-[#1D4ED8] bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full hidden"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- PANEL NAVIGASI KHUSUS MODE INTERAKTIF                                 -->
+  <!-- ===================================================================== -->
+  <div id="interactive-bar" class="hidden max-w-4xl mx-auto px-4 pt-5">
+    <div class="bg-white rounded-2xl border border-slate-300 p-3.5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Alur Interaktif Aktif</div>
+        <div id="interactive-screen-title" class="text-sm font-bold text-[#0F172A]">01 - Login &amp; Autentikasi</div>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5" id="interactive-jump-pills"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- KANVAS UTAMA (FIGMA html.to.design EXPORT AREA)                       -->
+  <!-- ===================================================================== -->
+  <main class="max-w-[1640px] mx-auto px-4 sm:px-8 py-8">
+    <section id="figma-canvas" class="flex flex-wrap justify-center items-start gap-x-10 gap-y-12">
+      <!-- Seluruh 7 frame mobile (360px x min-height 800px) dirender di sini -->
+    </section>
+  </main>
+
+  <footer class="max-w-[1600px] mx-auto px-6 pb-8 text-center text-xs text-slate-500">
+    SiLog Prototype • Siap diimpor ke Figma menggunakan plugin <code class="bg-white px-1.5 py-0.5 rounded border border-slate-300 text-slate-700">html.to.design</code> • Gunakan mode <strong>Grid Peta Navigasi</strong> untuk ekspor seluruh layar per state.
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA APLIKASI & GENERATOR KOMPONEN 7 LAYAR x 4 STATE                -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. DATA TIRUAN (DUMMY DATA) — KONSISTEN SESUAI SPESIFIKASI
+    // =========================================================================
+    const ACTORS = {
+      penyelia: {
+        id: 'penyelia',
+        name: 'Raka Pratama',
+        nip: 'SPV-01',
+        roleLabel: 'Operator',
+        shortRole: 'Operator',
+        armada: 'Daihatsu Gran Max Box B 9124 KXT (Maks. 1.000 kg)'
+      },
+      gudang: {
+        id: 'gudang',
+        name: 'Dimas Saputra',
+        nip: 'GDG-04',
+        roleLabel: 'Petugas Gudang',
+        shortRole: 'Petugas Gudang',
+        armada: 'Gudang Pendingin Zona A — Rak A-02'
+      },
+      pengemudi: {
+        id: 'pengemudi',
+        name: 'Budi Santoso',
+        nip: 'DRV-09',
+        roleLabel: 'Pengemudi / Kurir',
+        shortRole: 'Pengemudi',
+        armada: 'Daihatsu Gran Max Box B 9124 KXT',
+        maxCapacityKg: 1000
+      }
+    };
+
+    const BATCH_STOCK = [
+      {
+        code: 'BCH-2026-08A',
+        productName: 'Susu UHT Full Cream 1L (Karton)',
+        shortName: 'Susu UHT Full Cream 1L',
+        unit: 'Karton',
+        expIso: '2026-12-22',
+        expDisplay: '22 Des 2026',
+        priority: 1,
+        priorityNote: 'Prioritas 1 — Harus Keluar Dulu',
+        weightPerUnit: 12,
+        rack: 'Rak A-02',
+        availableQty: 120
+      },
+      {
+        code: 'BCH-2026-11C',
+        productName: 'Susu UHT Full Cream 1L (Karton)',
+        shortName: 'Susu UHT Full Cream 1L',
+        unit: 'Karton',
+        expIso: '2027-02-15',
+        expDisplay: '15 Feb 2027',
+        priority: 2,
+        priorityNote: 'Prioritas 2 — Ditolak jika BCH-2026-08A masih ada',
+        weightPerUnit: 12,
+        rack: 'Rak A-04',
+        availableQty: 200
+      },
+      {
+        code: 'BCH-2026-09B',
+        productName: 'Yogurt Drink Stroberi (Pack)',
+        shortName: 'Yogurt Drink Stroberi',
+        unit: 'Pack',
+        expIso: '2026-12-25',
+        expDisplay: '25 Des 2026',
+        priority: 1,
+        priorityNote: 'Prioritas 1 — Batch Terlama Yogurt',
+        weightPerUnit: 8,
+        rack: 'Rak B-01',
+        availableQty: 90
+      }
+    ];
+
+    const CUSTOMER_OPTIONS = [
+      { name: 'Swalayan Segar Jaya, Bandung', coords: '-6.917464, 107.619123', distance: '14,2 km' },
+      { name: 'Minimarket Mitra Utama, Cimahi', coords: '-6.872210, 107.542511', distance: '19,8 km' },
+      { name: 'Toko Roti Harapan, Sumedang', coords: '-6.858632, 107.920044', distance: '41,5 km' },
+      { name: 'Pasar Segar Nusantara, Lembang', coords: '-6.811855, 107.617712', distance: '16,4 km' }
+    ];
+
+    function getInitialManifests() {
+      return [
+        {
+          id: 'DO-20261216-001',
+          customer: 'Swalayan Segar Jaya, Bandung',
+          status: 'Siap Muat',
+          filterGroup: 'Siap Muat',
+          weightKg: 840,
+          maxCapacityKg: 1000,
+          totalKoli: 80,
+          distance: '14,2 km',
+          coords: '-6.917464, 107.619123',
+          fleet: 'Daihatsu Gran Max Box B 9124 KXT',
+          driver: 'Budi Santoso (DRV-09)',
+          itemsSummary: '50 Karton Susu UHT, 30 Pack Yogurt',
+          items: [
+            { batch: 'BCH-2026-08A', name: 'Susu UHT Full Cream 1L', qty: 50, unit: 'Karton', unitWeight: 12, exp: '22 Des 2026' },
+            { batch: 'BCH-2026-09B', name: 'Yogurt Drink Stroberi', qty: 30, unit: 'Pack', unitWeight: 8, exp: '25 Des 2026' }
+          ]
+        },
+        {
+          id: 'DO-20261216-002',
+          customer: 'Minimarket Mitra Utama, Cimahi',
+          status: 'Dalam Pengiriman',
+          filterGroup: 'Dikirim',
+          weightKg: 960,
+          maxCapacityKg: 1000,
+          totalKoli: 80,
+          distance: '19,8 km',
+          coords: '-6.872210, 107.542511',
+          fleet: 'Daihatsu Gran Max Box B 9124 KXT',
+          driver: 'Budi Santoso (DRV-09)',
+          itemsSummary: '80 Karton Susu UHT',
+          items: [
+            { batch: 'BCH-2026-08A', name: 'Susu UHT Full Cream 1L', qty: 80, unit: 'Karton', unitWeight: 12, exp: '22 Des 2026' }
+          ]
+        },
+        {
+          id: 'DO-20261216-003',
+          customer: 'Toko Roti Harapan, Sumedang',
+          status: 'Selesai (Menunggu Sinkronisasi Offline)',
+          filterGroup: 'Selesai',
+          weightKg: 450,
+          maxCapacityKg: 1000,
+          totalKoli: 43,
+          distance: '41,5 km',
+          coords: '-6.858632, 107.920044',
+          fleet: 'Daihatsu Gran Max Box B 9124 KXT',
+          driver: 'Budi Santoso (DRV-09)',
+          itemsSummary: '25 Karton Susu UHT, 15 Pack Yogurt, 3 Box Mentega Dingin',
+          items: [
+            { batch: 'BCH-2026-08A', name: 'Susu UHT Full Cream 1L', qty: 25, unit: 'Karton', unitWeight: 12, exp: '22 Des 2026' },
+            { batch: 'BCH-2026-09B', name: 'Yogurt Drink Stroberi', qty: 15, unit: 'Pack', unitWeight: 8, exp: '25 Des 2026' },
+            { batch: 'BCH-2026-10M', name: 'Mentega Dingin 10kg', qty: 3, unit: 'Box', unitWeight: 10, exp: '28 Des 2026' }
+          ]
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 2. KONFIGURASI LAYAR & STATE APLIKASI
+    // =========================================================================
+    const SCREENS = [
+      { id: 'screen-login', code: '01', label: '01 - Login & Autentikasi', actors: ['all', 'penyelia', 'gudang', 'pengemudi'], actorTag: 'Semua Aktor' },
+      { id: 'screen-dashboard', code: '02', label: '02 - Beranda / Dashboard Ringkas', actors: ['all', 'penyelia', 'gudang', 'pengemudi'], actorTag: 'Semua Aktor' },
+      { id: 'screen-delivery-list', code: '03', label: '03 - Daftar Pengiriman & Indikator Isi Muatan', actors: ['all', 'penyelia', 'gudang', 'pengemudi'], actorTag: 'Semua Aktor' },
+      { id: 'screen-create-manifest', code: '04', label: '04 - Buat / Atur Muatan Pengiriman', actors: ['all', 'penyelia'], actorTag: 'Operator' },
+      { id: 'screen-scan-fefo', code: '05', label: '05 - Pemindaian Barcode & Validasi FEFO', actors: ['all', 'gudang'], actorTag: 'Petugas Gudang' },
+      { id: 'screen-delivery-detail', code: '06', label: '06 - Detail Pengiriman & Peta Armada', actors: ['all', 'penyelia', 'gudang', 'pengemudi'], actorTag: 'Semua Aktor' },
+      { id: 'screen-handover', code: '07', label: '07 - Serah Terima & Bukti Foto Offline-First', actors: ['all', 'pengemudi'], actorTag: 'Pengemudi / Kurir' }
+    ];
+
+    let appState = {
+      actorFilter: 'all',        // all | penyelia | gudang | pengemudi
+      activeRole: 'penyelia',    // penyelia | gudang | pengemudi
+      globalState: 'normal',     // normal | empty | loading | error
+      viewMode: 'grid',          // grid | interactive
+      activeScreen: 'screen-login',
+      highlightedScreen: null,
+
+      // Offline-First status
+      isOnline: true,
+      pendingOfflineCount: 1,
+      lastSyncText: 'Tersinkron',
+      handoverSuccessBanner: false,
+
+      // Manifest list & selection
+      manifests: getInitialManifests(),
+      selectedDoId: 'DO-20261216-001',
+      deliverySearch: '',
+      deliveryFilterChip: 'Semua',
+
+      // Screen 01 Login inputs
+      loginEmail: 'spv01@silog.id',
+      loginPassword: '••••••••••',
+
+      // Screen 04 Create Manifest calculator state
+      createCustomerIdx: 0,
+      createQtySusu: 50,      // 50 * 12 = 600 kg
+      createQtyYogurt: 30,    // 30 * 8  = 240 kg -> total 840 kg (84%)
+
+      // Screen 05 FEFO Scanner state
+      scanResultType: 'valid', // 'valid' | 'rejected'
+      scannedSusuCount: 35,
+      targetSusuCount: 50,
+      scannedYogurtCount: 30,
+      targetYogurtCount: 30,
+
+      // Screen 07 Handover state
+      recipientName: 'Ibu Ratna — Kepala Toko',
+      handoverCondition: 'Baik & Lengkap',
+      hasPhoto: true
+    };
+
+    // =========================================================================
+    // 3. IKON SVG INLINE TAJAM (KOMPATIBEL FIGMA html.to.design)
+    // =========================================================================
+    const ICONS = {
+      truck: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>',
+      shield: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>',
+      wifi: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg>',
+      wifiOff: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/></svg>',
+      package: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/></svg>',
+      alert: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>',
+      checkCircle: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+      xCircle: '<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>',
+      scan: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>',
+      search: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>',
+      mapPin: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
+      camera: '<svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+      arrowLeft: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>',
+      chevronRight: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>',
+      home: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+      list: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7"/><path d="M14 9h7"/><path d="M14 15h7"/><path d="M14 20h7"/></svg>',
+      user: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+      plus: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>',
+      download: '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>',
+      refresh: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>',
+      clock: '<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'
+    };
+
+    // =========================================================================
+    // 4. HELPER SHELL FRAME MOBILE (STATUS BAR, APP BAR, BOTTOM NAV)
+    // =========================================================================
+    function renderMobileStatusBar(timeStr = '09:52') {
+      return `
+        <div class="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-semibold text-slate-600 bg-white border-b border-slate-100 rounded-t-3xl">
+          <span>${timeStr} WIB</span>
+          <div class="w-16 h-3.5 bg-slate-900 rounded-full"></div>
+          <div class="flex items-center gap-1.5 text-[10px]">
+            <span>4G</span>
+            <span class="inline-flex items-center px-1 rounded bg-slate-200 text-slate-700 font-bold">92%</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMobileAppBar(title, backTarget = null, subtitle = '') {
+      return `
+        <div class="px-4 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${backTarget ? `
+              <button type="button" onclick="navigateTo('${backTarget}')" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#0F172A] transition" title="Kembali">
+                ${ICONS.arrowLeft}
+              </button>
+            ` : `
+              <div class="w-8 h-8 rounded-xl bg-[#1D4ED8] text-white flex items-center justify-center font-bold text-xs">SL</div>
+            `}
+            <div class="min-w-0">
+              <h2 class="text-sm font-bold text-[#0F172A] truncate">${title}</h2>
+              ${subtitle ? `<p class="text-[11px] text-slate-500 truncate">${subtitle}</p>` : ''}
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-[#1D4ED8] border border-blue-200 shrink-0">
+            ${ACTORS[appState.activeRole].nip}
+          </span>
+        </div>
+      `;
+    }
+
+    function renderMobileBottomNav(activeTab) {
+      const roleActionTarget =
+        appState.activeRole === 'penyelia' ? 'screen-create-manifest' :
+        appState.activeRole === 'gudang' ? 'screen-scan-fefo' : 'screen-handover';
+      const roleActionLabel =
+        appState.activeRole === 'penyelia' ? 'Muatan' :
+        appState.activeRole === 'gudang' ? 'Scan FEFO' : 'Serah Terima';
+
+      const tabCls = (isActive) => isActive
+        ? 'flex-1 py-2 flex flex-col items-center justify-center gap-0.5 text-[#1D4ED8] font-bold text-[10px] bg-blue-50/70 rounded-xl'
+        : 'flex-1 py-2 flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800 font-medium text-[10px] rounded-xl';
+
+      return `
+        <div class="mt-auto px-3 py-2 bg-white border-t border-slate-200 rounded-b-3xl flex items-center gap-1">
+          <button type="button" onclick="navigateTo('screen-dashboard')" class="${tabCls(activeTab === 'dashboard')}">
+            ${ICONS.home}
+            <span>Beranda</span>
+          </button>
+          <button type="button" onclick="navigateTo('screen-delivery-list')" class="${tabCls(activeTab === 'list')}">
+            ${ICONS.list}
+            <span>Pengiriman</span>
+          </button>
+          <button type="button" onclick="navigateTo('${roleActionTarget}')" class="${tabCls(activeTab === 'role')}">
+            ${appState.activeRole === 'gudang' ? ICONS.scan : appState.activeRole === 'penyelia' ? ICONS.plus : ICONS.camera}
+            <span>${roleActionLabel}</span>
+          </button>
+          <button type="button" onclick="navigateTo('screen-login')" class="${tabCls(activeTab === 'login')}">
+            ${ICONS.user}
+            <span>Akun</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function getCapacityVisual(weightKg, maxKg) {
+      const pct = Math.round((weightKg / maxKg) * 100);
+      if (pct > 100) {
+        return {
+          pct,
+          barColor: 'bg-[#B91C1C]',
+          textColor: 'text-[#B91C1C]',
+          badgeBg: 'bg-red-50 border-red-200 text-[#B91C1C]',
+          label: `${pct}% Melebihi Daya Angkut`
+        };
+      }
+      if (pct >= 85) {
+        return {
+          pct,
+          barColor: 'bg-[#D97706]',
+          textColor: 'text-[#D97706]',
+          badgeBg: 'bg-amber-50 border-amber-200 text-[#D97706]',
+          label: `${pct}% Mendekati Batas Muatan`
+        };
+      }
+      return {
+        pct,
+        barColor: 'bg-[#15803D]',
+        textColor: 'text-[#15803D]',
+        badgeBg: 'bg-emerald-50 border-emerald-200 text-[#15803D]',
+        label: `${pct}% Aman`
+      };
+    }
+
+    // =========================================================================
+    // 5. RENDER MASING-MASING LAYAR (7 LAYAR x 4 STATE)
+    // =========================================================================
+
+    // --- LAYAR 01: LOGIN & AUTENTIKASI ---
+    function renderScreen01(stateMode) {
+      const isLoading = stateMode === 'loading';
+      const isError = stateMode === 'error';
+      const isEmpty = stateMode === 'empty';
+
+      return `
+        ${renderMobileStatusBar('09:45')}
+        <div class="p-5 flex-1 flex flex-col justify-between bg-[#F8FAFC] rounded-b-3xl">
+          <div>
+            <!-- Logo & Subjudul -->
+            <div class="mt-3 mb-5 flex flex-col items-center text-center">
+              <div class="w-14 h-14 rounded-2xl bg-[#1D4ED8] text-white flex items-center justify-center shadow-sm mb-2.5">
+                ${ICONS.truck.replace('w-4 h-4', 'w-7 h-7')}
+              </div>
+              <div class="text-2xl font-extrabold tracking-tight text-[#0F172A]">SiLog</div>
+              <p class="text-xs text-slate-500 mt-0.5 max-w-[260px]">
+                Distribusi Perishable &amp; Manajemen Armada
+              </p>
+            </div>
+
+            ${isError ? `
+              <div class="mb-4 p-3 rounded-xl bg-red-50 border border-red-300 text-[#B91C1C] flex items-start gap-2.5">
+                <div class="mt-0.5">${ICONS.alert}</div>
+                <div class="text-xs leading-relaxed">
+                  <div class="font-bold">Gagal Autentikasi</div>
+                  <div>ID Pengguna atau kata sandi tidak sesuai</div>
+                </div>
+              </div>
+            ` : ''}
+
+            ${isEmpty ? `
+              <div class="mb-3 p-2.5 rounded-xl bg-slate-100 border border-dashed border-slate-300 text-slate-600 text-[11px] text-center">
+                Belum ada sesi aktif. Masukkan ID pengguna &amp; kata sandi atau pilih akun demo di bawah.
+              </div>
+            ` : ''}
+
+            <!-- Form Login -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">ID Pengguna / Email</label>
+                <input
+                  type="text"
+                  value="${isEmpty ? '' : appState.loginEmail}"
+                  placeholder="Contoh: SPV-01 atau nama@silog.id"
+                  ${isLoading ? 'disabled' : ''}
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-[#0F172A] bg-slate-50 focus:bg-white focus:outline-none focus:border-[#1D4ED8]"
+                />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kata Sandi</label>
+                <input
+                  type="password"
+                  value="${isEmpty ? '' : appState.loginPassword}"
+                  placeholder="Masukkan kata sandi"
+                  ${isLoading ? 'disabled' : ''}
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-[#0F172A] bg-slate-50 focus:bg-white focus:outline-none focus:border-[#1D4ED8]"
+                />
+              </div>
+              <button
+                type="button"
+                onclick="quickLogin(appState.activeRole)"
+                ${isLoading ? 'disabled' : ''}
+                class="w-full py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-[#1D4ED8] hover:bg-blue-800 flex items-center justify-center gap-2 transition disabled:opacity-80"
+              >
+                ${isLoading ? `
+                  <span class="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full spinner"></span>
+                  <span>Memverifikasi kredensial...</span>
+                ` : `<span>Masuk ke Aplikasi</span>`}
+              </button>
+            </div>
+
+            <!-- Quick Role Login -->
+            <div class="mt-4">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 text-center">
+                Quick Role Login (Akun Demo)
+              </div>
+              <div class="space-y-2">
+                <button
+                  type="button"
+                  onclick="quickLogin('penyelia')"
+                  ${isLoading ? 'disabled' : ''}
+                  class="w-full px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 flex items-center justify-between text-left transition"
+                >
+                  <div>
+                    <div class="text-xs font-bold text-[#0F172A]">Masuk sebagai Operator</div>
+                    <div class="text-[11px] text-slate-500">Raka Pratama • NIP: SPV-01</div>
+                  </div>
+                  <span class="text-[#1D4ED8]">${ICONS.chevronRight}</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="quickLogin('gudang')"
+                  ${isLoading ? 'disabled' : ''}
+                  class="w-full px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 flex items-center justify-between text-left transition"
+                >
+                  <div>
+                    <div class="text-xs font-bold text-[#0F172A]">Masuk sebagai Petugas Gudang</div>
+                    <div class="text-[11px] text-slate-500">Dimas Saputra • NIP: GDG-04</div>
+                  </div>
+                  <span class="text-[#1D4ED8]">${ICONS.chevronRight}</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="quickLogin('pengemudi')"
+                  ${isLoading ? 'disabled' : ''}
+                  class="w-full px-3 py-2 rounded-xl bg-white hover:bg-blue-50 border border-slate-200 hover:border-blue-300 flex items-center justify-between text-left transition"
+                >
+                  <div>
+                    <div class="text-xs font-bold text-[#0F172A]">Masuk sebagai Pengemudi</div>
+                    <div class="text-[11px] text-slate-500">Budi Santoso • NIP: DRV-09</div>
+                  </div>
+                  <span class="text-[#1D4ED8]">${ICONS.chevronRight}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Security Badge -->
+          <div class="mt-4 pt-3 border-t border-slate-200 flex items-center justify-center gap-1.5 text-[11px] font-medium text-[#15803D]">
+            ${ICONS.shield}
+            <span>Penyimpanan Token Terenkripsi (AES-256)</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // --- LAYAR 02: BERANDA / DASHBOARD RINGKAS ---
+    function renderScreen02(stateMode) {
+      const actor = ACTORS[appState.activeRole];
+      const totalManifest = appState.manifests.length;
+      const avgUtil = Math.round(
+        appState.manifests.reduce((acc, m) => acc + (m.weightKg / m.maxCapacityKg) * 100, 0) / Math.max(1, totalManifest)
+      );
+
+      // Header Status Koneksi (Offline-First)
+      const connectionBanner = appState.isOnline && !appState.handoverSuccessBanner ? `
+        <div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-[11px] font-semibold text-[#15803D]">
+            ${ICONS.wifi}
+            <span>Online • Tersinkron</span>
+          </div>
+          <button type="button" onclick="toggleConnectionMode()" class="text-[10px] font-semibold text-emerald-800 underline">
+            Simulasi Offline
+          </button>
+        </div>
+      ` : `
+        <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-300 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 text-[11px] font-bold text-[#D97706]">
+              ${ICONS.wifiOff}
+              <span>Offline • ${appState.pendingOfflineCount} Transaksi Tersimpan Lokal (Sembast)</span>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] text-amber-800">Status: Tersimpan Offline / Selesai</span>
+            <button type="button" onclick="syncOfflineNow()" class="px-2.5 py-1 rounded-lg bg-[#D97706] hover:bg-amber-700 text-white text-[10px] font-bold transition">
+              Sinkronkan Sekarang
+            </button>
+          </div>
+        </div>
+      `;
+
+      // Menu Cepat sesuai peran aktif
+      let quickActionHtml = '';
+      if (appState.activeRole === 'penyelia') {
+        quickActionHtml = `
+          <button type="button" onclick="navigateTo('screen-create-manifest')" class="w-full py-2.5 px-3.5 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-between shadow-sm transition">
+            <span class="flex items-center gap-2">${ICONS.plus} + Buat Rencana Pengiriman</span>
+            ${ICONS.chevronRight}
+          </button>
+        `;
+      } else if (appState.activeRole === 'gudang') {
+        quickActionHtml = `
+          <button type="button" onclick="navigateTo('screen-scan-fefo')" class="w-full py-2.5 px-3.5 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-between shadow-sm transition">
+            <span class="flex items-center gap-2">${ICONS.scan} Mulai Scan Muat Barang (FEFO)</span>
+            ${ICONS.chevronRight}
+          </button>
+        `;
+      } else {
+        quickActionHtml = `
+          <button type="button" onclick="openDeliveryDetail('DO-20261216-001')" class="w-full py-2.5 px-3.5 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-between shadow-sm transition">
+            <span class="flex items-center gap-2">${ICONS.mapPin} Lihat Rute &amp; Serah Terima</span>
+            ${ICONS.chevronRight}
+          </button>
+        `;
+      }
+
+      let bodyHtml = '';
+      if (stateMode === 'empty') {
+        bodyHtml = `
+          ${connectionBanner}
+          <div class="my-auto py-12 px-4 bg-white rounded-2xl border border-dashed border-slate-300 text-center space-y-2.5">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+              ${ICONS.package.replace('w-4 h-4', 'w-6 h-6')}
+            </div>
+            <div class="text-xs font-bold text-[#0F172A]">Jadwal Kosong</div>
+            <p class="text-xs text-slate-500">Belum ada jadwal distribusi untuk hari ini</p>
+          </div>
+        `;
+      } else if (stateMode === 'loading') {
+        bodyHtml = `
+          <div class="h-9 rounded-xl bg-slate-200 skeleton-shimmer"></div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="h-20 rounded-2xl bg-slate-200 skeleton-shimmer"></div>
+            <div class="h-20 rounded-2xl bg-slate-200 skeleton-shimmer"></div>
+          </div>
+          <div class="h-14 rounded-2xl bg-slate-200 skeleton-shimmer"></div>
+          <div class="h-11 rounded-xl bg-slate-300 skeleton-shimmer"></div>
+          <div class="space-y-2">
+            <div class="h-14 rounded-xl bg-slate-200 skeleton-shimmer"></div>
+            <div class="h-14 rounded-xl bg-slate-200 skeleton-shimmer"></div>
+            <div class="h-14 rounded-xl bg-slate-200 skeleton-shimmer"></div>
+          </div>
+        `;
+      } else {
+        const errorNotice = stateMode === 'error' ? `
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 flex items-start gap-2">
+            <div class="text-[#D97706] mt-0.5">${ICONS.alert}</div>
+            <div class="text-[11px] leading-snug font-medium">
+              Gagal memuat ringkasan server. Menampilkan data cache lokal terakhir.
+            </div>
+          </div>
+        ` : '';
+
+        bodyHtml = `
+          ${errorNotice}
+          ${connectionBanner}
+
+          <!-- Kartu Ringkasan Hari Ini -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-[#0F172A]">Ringkasan Hari Ini</span>
+              <span class="text-[10px] text-slate-500">16 Des 2026</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="navigateTo('screen-delivery-list')" class="p-3 bg-white rounded-2xl border border-slate-200 hover:border-[#1D4ED8] text-left shadow-sm transition">
+                <div class="text-[10px] font-semibold text-slate-500">Total Pengiriman</div>
+                <div class="text-base font-extrabold text-[#0F172A] mt-0.5">${totalManifest} Manifest</div>
+                <div class="text-[10px] text-[#1D4ED8] font-semibold mt-1">Lihat semua &rarr;</div>
+              </button>
+              <div class="p-3 bg-white rounded-2xl border border-slate-200 shadow-sm">
+                <div class="text-[10px] font-semibold text-slate-500">Persentase Isi Muatan</div>
+                <div class="text-base font-extrabold text-[#15803D] mt-0.5">${avgUtil}%</div>
+                <div class="text-[10px] text-slate-500 mt-1">Rata-rata armada</div>
+              </div>
+            </div>
+            <div class="mt-2.5 p-3 bg-amber-50 rounded-2xl border border-amber-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[#D97706]">${ICONS.alert}</span>
+                <div>
+                  <div class="text-[11px] font-bold text-amber-900">Peringatan Kedaluwarsa</div>
+                  <div class="text-[11px] text-amber-800">2 Batch Mendekati Exp &lt; 7 Hari</div>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-white border border-amber-300 text-[10px] font-bold text-[#D97706]">FEFO</span>
+            </div>
+          </div>
+
+          <!-- Menu Cepat Sesuai Peran -->
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Menu Cepat (${actor.shortRole})
+            </div>
+            ${quickActionHtml}
+          </div>
+
+          <!-- Daftar Aktivitas Terbaru -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-[#0F172A]">Aktivitas Terbaru</span>
+              <button type="button" onclick="navigateTo('screen-delivery-list')" class="text-[11px] font-semibold text-[#1D4ED8]">Semua DO</button>
+            </div>
+            <div class="space-y-2">
+              <button type="button" onclick="openDeliveryDetail('${appState.manifests[0].id}')" class="w-full p-2.5 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-left transition">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-[#0F172A] truncate">${appState.manifests[0].id}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${appState.manifests[0].customer}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-[#1D4ED8] border border-blue-200 shrink-0">${appState.manifests[0].status.includes('Selesai') ? 'Selesai Offline' : appState.manifests[0].status}</span>
+              </button>
+              <button type="button" onclick="openDeliveryDetail('${appState.manifests[1].id}')" class="w-full p-2.5 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-left transition">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-[#0F172A] truncate">${appState.manifests[1].id}</div>
+                  <div class="text-[11px] text-slate-500 truncate">Muatan 960 / 1.000 kg (96%)</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-[#D97706] border border-amber-200 shrink-0">Dikirim</span>
+              </button>
+              <button type="button" onclick="navigateTo('screen-delivery-list')" class="w-full p-2.5 bg-white hover:bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-left transition">
+                <div class="min-w-0">
+                  <div class="text-xs font-bold text-[#0F172A] truncate">${appState.manifests[2].id}</div>
+                  <div class="text-[11px] text-slate-500 truncate">${appState.manifests[2].customer}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-[#15803D] border border-emerald-200 shrink-0">Antre Sync</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        ${renderMobileStatusBar('09:52')}
+        ${renderMobileAppBar('Beranda SiLog', null, `${actor.name} • ${actor.roleLabel}`)}
+        <div class="p-4 flex-1 flex flex-col gap-3.5 bg-[#F8FAFC]">
+          ${bodyHtml}
+        </div>
+        ${renderMobileBottomNav('dashboard')}
+      `;
+    }
+
+    // --- LAYAR 03: DAFTAR PENGIRIMAN & INDIKATOR KAPASITAS ---
+    function renderScreen03(stateMode) {
+      const chips = ['Semua', 'Siap Muat', 'Dikirim', 'Selesai'];
+      const filtered = appState.manifests.filter((m) => {
+        const matchChip = appState.deliveryFilterChip === 'Semua' || m.filterGroup === appState.deliveryFilterChip;
+        const q = appState.deliverySearch.trim().toLowerCase();
+        const matchSearch = !q || m.id.toLowerCase().includes(q) || m.customer.toLowerCase().includes(q);
+        return matchChip && matchSearch;
+      });
+
+      let listContent = '';
+      if (stateMode === 'empty' || (stateMode === 'normal' && filtered.length === 0)) {
+        listContent = `
+          <div class="my-auto py-12 px-4 bg-white rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 mx-auto flex items-center justify-center">
+              ${ICONS.search}
+            </div>
+            <div class="text-xs font-bold text-[#0F172A]">Data Tidak Ditemukan</div>
+            <p class="text-xs text-slate-500">Tidak ada manifest pengiriman yang sesuai dengan filter</p>
+          </div>
+        `;
+      } else if (stateMode === 'loading') {
+        listContent = `
+          <div class="space-y-3">
+            <div class="h-32 rounded-2xl bg-slate-200 skeleton-shimmer"></div>
+            <div class="h-32 rounded-2xl bg-slate-200 skeleton-shimmer"></div>
+            <div class="h-32 rounded-2xl bg-slate-200 skeleton-shimmer"></div>
+          </div>
+        `;
+      } else if (stateMode === 'error') {
+        listContent = `
+          <div class="my-auto p-4 bg-red-50 rounded-2xl border border-red-300 text-center space-y-3">
+            <div class="w-10 h-10 rounded-full bg-red-100 text-[#B91C1C] mx-auto flex items-center justify-center">
+              ${ICONS.alert}
+            </div>
+            <div>
+              <div class="text-xs font-bold text-[#B91C1C]">Gagal Memuat Daftar Pengiriman</div>
+              <p class="text-[11px] text-red-700 mt-0.5">Koneksi ke server terputus saat mengambil data manifest terbaru.</p>
+            </div>
+            <button type="button" onclick="setGlobalState('normal')" class="px-4 py-2 rounded-xl bg-[#B91C1C] text-white text-xs font-bold inline-flex items-center gap-1.5">
+              ${ICONS.refresh}
+              <span>Muat Ulang Data</span>
+            </button>
+          </div>
+        `;
+      } else {
+        listContent = `
+          <div class="space-y-3">
+            ${filtered.map((m) => {
+              const cap = getCapacityVisual(m.weightKg, m.maxCapacityKg);
+              const badgeCls =
+                m.filterGroup === 'Siap Muat' ? 'bg-blue-50 text-[#1D4ED8] border-blue-200' :
+                m.filterGroup === 'Dikirim' ? 'bg-amber-50 text-[#D97706] border-amber-200' :
+                'bg-emerald-50 text-[#15803D] border-emerald-200';
+              return `
+                <div class="p-3.5 bg-white rounded-2xl border border-slate-200 shadow-sm space-y-2.5">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold text-[#0F172A]">${m.id}</div>
+                      <div class="text-xs font-semibold text-slate-700 truncate">${m.customer}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${badgeCls} shrink-0">
+                      ${m.filterGroup === 'Selesai' && m.status.includes('Offline') ? 'Selesai (Offline)' : m.status}
+                    </span>
+                  </div>
+
+                  <div class="text-[11px] text-slate-500">
+                    Item: <span class="text-slate-700 font-medium">${m.itemsSummary}</span>
+                  </div>
+
+                  <!-- Progress Bar Kapasitas Muatan Kendaraan -->
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between text-[11px]">
+                      <span class="text-slate-500 font-medium">Persentase isi muatan: <strong class="${cap.textColor}">${cap.pct}%</strong></span>
+                      <span class="font-bold ${cap.textColor}">${m.weightKg.toLocaleString('id-ID')} / ${m.maxCapacityKg.toLocaleString('id-ID')} kg</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
+                      <div class="h-full ${cap.barColor} rounded-full" style="width: ${Math.min(cap.pct, 100)}%"></div>
+                    </div>
+                  </div>
+
+                  <div class="pt-1 flex items-center justify-between border-t border-slate-100">
+                    <span class="text-[10px] text-slate-500">${m.distance} • ${m.totalKoli} Koli</span>
+                    <button type="button" onclick="openDeliveryDetail('${m.id}')" class="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-[#1D4ED8] text-[#1D4ED8] hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition">
+                      <span>Lihat Detail &amp; Peta</span>
+                      ${ICONS.chevronRight}
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      return `
+        ${renderMobileStatusBar('09:53')}
+        ${renderMobileAppBar('Daftar Pengiriman', 'screen-dashboard', `${appState.manifests.length} Manifest Terdaftar`)}
+        <div class="p-4 flex-1 flex flex-col gap-3 bg-[#F8FAFC]">
+          <!-- Search & Filter Chips -->
+          <div class="space-y-2">
+            <div class="relative">
+              <span class="absolute left-3 top-2.5 text-slate-400">${ICONS.search}</span>
+              <input
+                id="delivery-search-input"
+                type="text"
+                value="${appState.deliverySearch}"
+                oninput="updateDeliverySearch(this.value)"
+                placeholder="Cari nomor DO atau toko tujuan..."
+                class="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-slate-300 text-xs focus:outline-none focus:border-[#1D4ED8]"
+              />
+            </div>
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+              ${chips.map((c) => {
+                const active = appState.deliveryFilterChip === c;
+                return `
+                  <button type="button" onclick="setDeliveryChip('${c}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap transition ${
+                    active ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]' : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-50'
+                  }">${c}</button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          ${listContent}
+        </div>
+        ${renderMobileBottomNav('list')}
+      `;
+    }
+
+    // --- LAYAR 04: BUAT / ATUR MUATAN PENGIRIMAN ---
+    function renderScreen04(stateMode) {
+      const qtySusu = stateMode === 'empty' ? 0 : stateMode === 'error' ? 70 : appState.createQtySusu;
+      const qtyYogurt = stateMode === 'empty' ? 0 : stateMode === 'error' ? 25 : appState.createQtyYogurt;
+      const totalKg = qtySusu * 12 + qtyYogurt * 8; // e.g., error: 70*12 + 25*8 = 840 + 200 = 1040 kg
+      const maxKg = 1000;
+      const diffKg = maxKg - totalKg;
+      const isOverload = totalKg > maxKg;
+      const isZero = totalKg === 0;
+      const cap = getCapacityVisual(totalKg, maxKg);
+
+      const selectedCust = CUSTOMER_OPTIONS[appState.createCustomerIdx] || CUSTOMER_OPTIONS[0];
+
+      if (stateMode === 'loading') {
+        return `
+          ${renderMobileStatusBar('09:55')}
+          ${renderMobileAppBar('Buat Muatan Pengiriman', 'screen-dashboard', 'Pengecekan Daya Angkut Kendaraan')}
+          <div class="p-4 flex-1 flex flex-col justify-center items-center text-center gap-3 bg-[#F8FAFC]">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center">
+              <span class="w-6 h-6 border-2 border-blue-200 border-t-[#1D4ED8] rounded-full spinner"></span>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-[#0F172A]">Menyimpan Jadwal Pengiriman...</div>
+              <p class="text-xs text-slate-500 mt-1">Mengunci alokasi batch FEFO &amp; menugaskan ke Petugas Gudang.</p>
+            </div>
+            <div class="w-full space-y-2 mt-2">
+              <div class="h-12 rounded-xl bg-slate-200 skeleton-shimmer"></div>
+              <div class="h-20 rounded-xl bg-slate-200 skeleton-shimmer"></div>
+            </div>
+          </div>
+          ${renderMobileBottomNav('role')}
+        `;
+      }
+
+      return `
+        ${renderMobileStatusBar('09:55')}
+        ${renderMobileAppBar('Buat Muatan Pengiriman', 'screen-dashboard', 'Operator • Raka Pratama')}
+        <div class="p-4 flex-1 flex flex-col gap-3 bg-[#F8FAFC]">
+          <!-- Sticky Card Kalkulator Daya Angkut & Persentase Isi Muatan -->
+          <div class="p-3.5 rounded-2xl border shadow-sm ${
+            isOverload ? 'bg-red-50 border-red-300' : isZero ? 'bg-white border-slate-200' : 'bg-white border-blue-200'
+          }">
+            <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+              <span class="text-slate-600 uppercase tracking-wide">Persentase Isi Muatan</span>
+              <span class="${isOverload ? 'text-[#B91C1C]' : 'text-[#1D4ED8]'}">${cap.pct}%</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-slate-100 border border-slate-200 overflow-hidden mb-2">
+              <div class="h-full ${cap.barColor} transition-all" style="width: ${Math.min(cap.pct, 100)}%"></div>
+            </div>
+            ${isOverload ? `
+              <div class="text-xs font-bold text-[#B91C1C]">
+                Terisi: ${totalKg.toLocaleString('id-ID')} / 1.000 kg — PERINGATAN: Melebihi batas muatan ${Math.abs(diffKg)} kg!
+              </div>
+            ` : isZero ? `
+              <div class="text-xs font-medium text-slate-500">
+                Terisi: 0 / 1.000 kg — Sisa daya angkut 1.000 kg
+              </div>
+            ` : `
+              <div class="text-xs font-bold ${cap.textColor}">
+                Terisi: ${totalKg.toLocaleString('id-ID')} / 1.000 kg (Sisa batas muatan ${diffKg.toLocaleString('id-ID')} kg)
+              </div>
+            `}
+          </div>
+
+          ${(stateMode === 'error' || isOverload) ? `
+            <div class="p-3 rounded-xl bg-red-50 border border-red-300 text-[#B91C1C] flex items-start gap-2">
+              <div class="mt-0.5">${ICONS.alert}</div>
+              <div class="text-[11px] font-semibold leading-snug">
+                Daya angkut kendaraan (batas muatan 1.000 kg) terlampaui. Kurangi muatan atau ganti armada.
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Form Pemilihan Pelanggan & Armada -->
+          <div class="p-3.5 bg-white rounded-2xl border border-slate-200 space-y-2.5 shadow-sm">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pelanggan Tujuan</label>
+              <select onchange="setCreateCustomer(this.value)" class="w-full px-2.5 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-[#0F172A]">
+                ${CUSTOMER_OPTIONS.map((c, idx) => `
+                  <option value="${idx}" ${idx === appState.createCustomerIdx ? 'selected' : ''}>${c.name}</option>
+                `).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Armada Pengiriman</label>
+              <div class="px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-[#0F172A] flex items-center justify-between">
+                <span>Gran Max Box — Batas Muatan 1.000 kg</span>
+                <span class="text-[10px] text-[#1D4ED8] font-bold">B 9124 KXT</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daftar Produk + Batch FEFO Otomatis -->
+          <div class="space-y-2">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Pilih Produk (Rekomendasi Batch FEFO)
+            </div>
+
+            ${stateMode === 'empty' ? `
+              <div class="p-4 rounded-2xl bg-white border border-dashed border-slate-300 text-center text-xs text-slate-500">
+                Tambahkan minimal 1 produk untuk menghitung kapasitas muatan
+              </div>
+            ` : ''}
+
+            <!-- Item 1: Susu UHT -->
+            <div class="p-3 bg-white rounded-2xl border border-slate-200 flex items-center justify-between gap-2 shadow-sm">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-[#0F172A] truncate">Susu UHT Full Cream 1L</div>
+                <div class="text-[10px] font-semibold text-[#15803D]">FEFO: BCH-2026-08A • Exp 22 Des 2026</div>
+                <div class="text-[10px] text-slate-500">12 kg/karton • Total: ${qtySusu * 12} kg</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="adjustCreateQty('susu', -5)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-700">-</button>
+                <span class="w-8 text-center text-xs font-extrabold">${qtySusu}</span>
+                <button type="button" onclick="adjustCreateQty('susu', 5)" class="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-100 font-bold text-sm text-[#1D4ED8]">+</button>
+              </div>
+            </div>
+
+            <!-- Item 2: Yogurt -->
+            <div class="p-3 bg-white rounded-2xl border border-slate-200 flex items-center justify-between gap-2 shadow-sm">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-[#0F172A] truncate">Yogurt Drink Stroberi</div>
+                <div class="text-[10px] font-semibold text-[#15803D]">FEFO: BCH-2026-09B • Exp 25 Des 2026</div>
+                <div class="text-[10px] text-slate-500">8 kg/pack • Total: ${qtyYogurt * 8} kg</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="adjustCreateQty('yogurt', -5)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 font-bold text-sm text-slate-700">-</button>
+                <span class="w-8 text-center text-xs font-extrabold">${qtyYogurt}</span>
+                <button type="button" onclick="adjustCreateQty('yogurt', 5)" class="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-100 font-bold text-sm text-[#1D4ED8]">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Simpan -->
+          <button
+            type="button"
+            onclick="saveNewManifest()"
+            ${isOverload || isZero ? 'disabled' : ''}
+            class="mt-auto w-full py-3 px-4 rounded-xl text-xs font-bold text-white flex items-center justify-center gap-2 transition ${
+              isOverload || isZero
+                ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
+                : 'bg-[#1D4ED8] hover:bg-blue-800 shadow-sm'
+            }"
+          >
+            ${ICONS.checkCircle}
+            <span>Simpan &amp; Tugaskan ke Gudang</span>
+          </button>
+        </div>
+        ${renderMobileBottomNav('role')}
+      `;
+    }
+
+    // --- LAYAR 05: PEMINDAIAN BARCODE & VALIDASI FEFO ---
+    function renderScreen05(stateMode) {
+      const isRejected = stateMode === 'error' || (stateMode === 'normal' && appState.scanResultType === 'rejected');
+
+      let validationSection = '';
+      if (stateMode === 'empty') {
+        validationSection = `
+          <div class="p-4 bg-white rounded-2xl border border-dashed border-slate-300 text-center space-y-1.5">
+            <div class="text-xs font-bold text-[#0F172A]">Kamera Siap Memindai</div>
+            <p class="text-[11px] text-slate-500">Arahkan kamera ke barcode kemasan batch barang</p>
+          </div>
+        `;
+      } else if (stateMode === 'loading') {
+        validationSection = `
+          <div class="p-4 bg-blue-50 rounded-2xl border border-blue-200 flex items-center gap-3">
+            <span class="w-5 h-5 border-2 border-blue-200 border-t-[#1D4ED8] rounded-full spinner shrink-0"></span>
+            <div class="text-xs font-semibold text-[#1D4ED8]">
+              Memeriksa urutan tanggal kedaluwarsa batch...
+            </div>
+          </div>
+        `;
+      } else if (isRejected) {
+        validationSection = `
+          <div class="p-4 bg-red-50 rounded-2xl border-2 border-[#B91C1C] space-y-2 shadow-sm">
+            <div class="flex items-center gap-2 text-[#B91C1C]">
+              ${ICONS.xCircle}
+              <span class="text-xs font-extrabold tracking-tight">DITOLAK — PELANGGARAN FEFO!</span>
+            </div>
+            <p class="text-[11px] text-red-900 leading-relaxed">
+              Batch <strong>BCH-2026-11C</strong> (Exp: 15 Feb 2027) tidak dapat dimuat karena masih tersedia Batch <strong>BCH-2026-08A</strong> (Exp: 22 Des 2026) di Rak A-02.
+            </p>
+          </div>
+        `;
+      } else {
+        validationSection = `
+          <div class="p-3.5 bg-emerald-50 rounded-2xl border border-emerald-300 space-y-1.5 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#15803D]">
+                ${ICONS.checkCircle}
+                <span>LOLOS VALIDASI FEFO</span>
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-white border border-emerald-300 text-[10px] font-bold text-[#15803D]">Batch Terlama</span>
+            </div>
+            <div class="text-xs font-bold text-[#0F172A]">BCH-2026-08A • Susu UHT Full Cream 1L</div>
+            <div class="flex items-center justify-between text-[11px] text-emerald-900">
+              <span>Exp: <strong>22 Des 2026</strong></span>
+              <span>Muatan: <strong>840 / 1.000 kg</strong></span>
+            </div>
+          </div>
+        `;
+      }
+
+      const susuPct = Math.min(100, Math.round((appState.scannedSusuCount / appState.targetSusuCount) * 100));
+
+      return `
+        ${renderMobileStatusBar('09:58')}
+        ${renderMobileAppBar('Scan Barcode & Validasi FEFO', 'screen-dashboard', 'DO-20261216-001 • Gudang Zona A')}
+        <div class="p-4 flex-1 flex flex-col gap-3 bg-[#F8FAFC]">
+          <!-- Area Simulasi Jendela Kamera Pemindai -->
+          <div class="relative rounded-2xl bg-slate-900 text-white p-4 h-40 flex flex-col items-center justify-between overflow-hidden border border-slate-800">
+            <div class="w-full flex items-center justify-between text-[10px] text-slate-300">
+              <span>KAMERA SCANNER FEFO</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">AUTO-FOCUS</span>
+            </div>
+            <!-- Bingkai Target + Laser Hijau -->
+            <div class="relative w-52 h-20 border-2 border-white/40 rounded-xl flex items-center justify-center">
+              <div class="w-full h-0.5 bg-emerald-400 shadow-[0_0_8px_#4ade80]"></div>
+              <span class="absolute bottom-1 text-[9px] text-slate-300 tracking-widest font-mono">||| || ||| |||| |||</span>
+            </div>
+            <div class="text-[10px] text-slate-400">Posisikan barcode di garis laser hijau</div>
+          </div>
+
+          <!-- Tombol Simulasi Cepat -->
+          <div class="grid grid-cols-1 gap-1.5">
+            <button type="button" onclick="simulateScan('valid')" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition">
+              [Simulasi Scan Batch Valid: BCH-2026-08A]
+            </button>
+            <button type="button" onclick="simulateScan('rejected')" class="w-full py-2 px-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold transition">
+              [Simulasi Scan Batch Salah Urutan: BCH-2026-11C]
+            </button>
+          </div>
+
+          <!-- Hasil Validasi FEFO -->
+          ${validationSection}
+
+          <!-- Daftar Progres Scan vs Target Manifest -->
+          <div class="p-3 bg-white rounded-2xl border border-slate-200 space-y-2.5 shadow-sm">
+            <div class="text-[11px] font-bold text-[#0F172A]">Progres Muat Manifest DO-20261216-001</div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-medium text-slate-700">Susu UHT Full Cream 1L</span>
+                <span class="font-bold text-[#1D4ED8]">${appState.scannedSusuCount} / ${appState.targetSusuCount} Karton</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full bg-[#1D4ED8] rounded-full" style="width: ${susuPct}%"></div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-medium text-slate-700">Yogurt Drink Stroberi</span>
+                <span class="font-bold text-[#15803D]">${appState.scannedYogurtCount} / ${appState.targetYogurtCount} Pack</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full bg-[#15803D] rounded-full" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        ${renderMobileBottomNav('role')}
+      `;
+    }
+
+    // --- LAYAR 06: DETAIL PENGIRIMAN & PETA ARMADA ---
+    function renderScreen06(stateMode) {
+      const m = appState.manifests.find((x) => x.id === appState.selectedDoId) || appState.manifests[0];
+      const cap = getCapacityVisual(m.weightKg, m.maxCapacityKg);
+
+      let actionBtnHtml = '';
+      if (appState.activeRole === 'gudang') {
+        actionBtnHtml = `
+          <button type="button" onclick="navigateTo('screen-scan-fefo')" class="w-full py-3 px-4 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+            ${ICONS.scan}
+            <span>Lanjut Scan Barcode FEFO</span>
+          </button>
+        `;
+      } else if (appState.activeRole === 'pengemudi') {
+        actionBtnHtml = `
+          <button type="button" onclick="navigateTo('screen-handover')" class="w-full py-3 px-4 rounded-xl bg-[#15803D] hover:bg-emerald-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+            ${ICONS.camera}
+            <span>Konfirmasi Serah Terima Barang</span>
+          </button>
+        `;
+      } else {
+        actionBtnHtml = `
+          <button type="button" onclick="showToast('Laporan manifest ${m.id} berhasil diunduh (PDF).')" class="w-full py-3 px-4 rounded-xl bg-[#1D4ED8] hover:bg-blue-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition">
+            ${ICONS.download}
+            <span>Unduh Laporan Manifest</span>
+          </button>
+        `;
+      }
+
+      if (stateMode === 'loading') {
+        return `
+          ${renderMobileStatusBar('10:02')}
+          ${renderMobileAppBar('Detail Pengiriman & Peta', 'screen-delivery-list', m.id)}
+          <div class="p-4 flex-1 flex flex-col gap-3 bg-[#F8FAFC]">
+            <div class="h-44 rounded-2xl bg-slate-200 skeleton-shimmer"></div>
+            <div class="h-24 rounded-2xl bg-slate-200 skeleton-shimmer"></div>
+            <div class="h-32 rounded-2xl bg-slate-200 skeleton-shimmer"></div>
+            <div class="text-center text-xs text-slate-500 mt-2">Memuat titik koordinat peta dan detail manifest...</div>
+          </div>
+          ${renderMobileBottomNav('list')}
+        `;
+      }
+
+      return `
+        ${renderMobileStatusBar('10:02')}
+        ${renderMobileAppBar('Detail Pengiriman & Peta', 'screen-delivery-list', `${m.id} • ${m.status}`)}
+        <div class="p-4 flex-1 flex flex-col gap-3 bg-[#F8FAFC]">
+          <!-- Kontainer Peta Geolokasi -->
+          ${stateMode === 'error' ? `
+            <div class="p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 space-y-1.5">
+              <div class="flex items-center gap-2 text-xs font-bold text-[#D97706]">
+                ${ICONS.alert}
+                <span>Peta Offline Tidak Tersedia</span>
+              </div>
+              <p class="text-[11px] leading-relaxed">
+                Peta offline tidak tersedia. Koordinat tujuan tetap tersimpan: <strong>-6.917464, 107.619123</strong>
+              </p>
+            </div>
+          ` : `
+            <div class="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+              <div class="relative h-36 bg-slate-100">
+                <!-- Peta Vektor Rute SVG -->
+                <svg viewBox="0 0 320 140" class="w-full h-full">
+                  <rect width="320" height="140" fill="#EFF6FF"/>
+                  <path d="M0 30 H320 M0 70 H320 M0 110 H320 M60 0 V140 M160 0 V140 M250 0 V140" stroke="#DBEAFE" stroke-width="2"/>
+                  <path d="M45 105 C 95 95, 130 45, 195 55 C 235 62, 255 35, 275 32" fill="none" stroke="#1D4ED8" stroke-width="4" stroke-linecap="round" stroke-dasharray="6 4"/>
+                  <!-- Pin Gudang -->
+                  <circle cx="45" cy="105" r="8" fill="#1D4ED8"/>
+                  <circle cx="45" cy="105" r="3.5" fill="#FFFFFF"/>
+                  <rect x="20" y="116" width="84" height="16" rx="4" fill="#0F172A"/>
+                  <text x="62" y="127" text-anchor="middle" fill="#FFFFFF" font-size="8" font-weight="bold">Gudang Pusat</text>
+                  <!-- Pin Tujuan -->
+                  <circle cx="275" cy="32" r="8" fill="#15803D"/>
+                  <circle cx="275" cy="32" r="3.5" fill="#FFFFFF"/>
+                  <rect x="206" y="8" width="102" height="16" rx="4" fill="#15803D"/>
+                  <text x="257" y="19" text-anchor="middle" fill="#FFFFFF" font-size="8" font-weight="bold">Lokasi Pelanggan</text>
+                </svg>
+                <div class="absolute bottom-2 right-2 px-2.5 py-1 rounded-lg bg-white/95 border border-slate-300 text-[10px] font-bold text-[#0F172A] shadow-sm">
+                  Estimasi Jarak: ${m.distance}
+                </div>
+              </div>
+              <div class="px-3 py-2 flex items-center justify-between text-[11px] bg-white border-t border-slate-100">
+                <span class="font-bold text-[#0F172A] truncate">${m.customer}</span>
+                <span class="text-slate-500 shrink-0">${m.coords}</span>
+              </div>
+            </div>
+          `}
+
+          <!-- Info Armada & Pengemudi -->
+          <div class="p-3.5 bg-white rounded-2xl border border-slate-200 space-y-2 shadow-sm">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-500">Armada</span>
+              <span class="font-bold text-[#0F172A]">${m.fleet}</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-500">Pengemudi</span>
+              <span class="font-semibold text-slate-700">${m.driver}</span>
+            </div>
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-500">Persentase Isi Muatan</span>
+              <span class="font-bold ${cap.textColor}">${cap.pct}% (${m.weightKg.toLocaleString('id-ID')} / ${m.maxCapacityKg.toLocaleString('id-ID')} kg)</span>
+            </div>
+          </div>
+
+          <!-- Daftar Item Batch -->
+          <div class="p-3.5 bg-white rounded-2xl border border-slate-200 space-y-2 shadow-sm">
+            <div class="text-[11px] font-bold text-[#0F172A]">Rincian Item &amp; Batch FEFO</div>
+            ${stateMode === 'empty' ? `
+              <div class="py-4 text-center text-xs text-slate-500 border border-dashed border-slate-200 rounded-xl">
+                Rincian item manifest belum tersedia
+              </div>
+            ` : `
+              <div class="space-y-1.5">
+                ${m.items.map((item) => `
+                  <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-[11px]">
+                    <div>
+                      <div class="font-bold text-[#0F172A]">${item.name}</div>
+                      <div class="text-[10px] text-slate-500">${item.batch} • Exp: ${item.exp}</div>
+                    </div>
+                    <div class="text-right font-bold text-[#1D4ED8]">
+                      ${item.qty} ${item.unit}<div class="text-[10px] text-slate-500 font-normal">${item.qty * item.unitWeight} kg</div>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Tombol Aksi Dinamis Berdasarkan Peran -->
+          <div class="mt-auto">
+            ${actionBtnHtml}
+          </div>
+        </div>
+        ${renderMobileBottomNav('list')}
+      `;
+    }
+
+    // --- LAYAR 07: SERAH TERIMA & BUKTI FOTO OFFLINE-FIRST ---
+    function renderScreen07(stateMode) {
+      const m = appState.manifests.find((x) => x.id === appState.selectedDoId) || appState.manifests[0];
+
+      if (stateMode === 'loading') {
+        return `
+          ${renderMobileStatusBar('10:15')}
+          ${renderMobileAppBar('Serah Terima Barang', 'screen-delivery-detail', m.id)}
+          <div class="p-5 flex-1 flex flex-col items-center justify-center text-center gap-3 bg-[#F8FAFC]">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 text-[#1D4ED8] flex items-center justify-center">
+              <span class="w-6 h-6 border-2 border-blue-200 border-t-[#1D4ED8] rounded-full spinner"></span>
+            </div>
+            <div class="text-xs font-bold text-[#0F172A]">Memproses Bukti Offline-First</div>
+            <p class="text-xs text-slate-600 max-w-[260px]">
+              Menghitung checksum SHA-256 foto &amp; menyimpan ke penyimpanan lokal...
+            </p>
+          </div>
+          ${renderMobileBottomNav('role')}
+        `;
+      }
+
+      return `
+        ${renderMobileStatusBar('10:15')}
+        ${renderMobileAppBar('Serah Terima Barang', 'screen-delivery-detail', 'Pengemudi • Budi Santoso (DRV-09)')}
+        <div class="p-4 flex-1 flex flex-col gap-3 bg-[#F8FAFC]">
+          <!-- Ringkasan Paket Diserahkan -->
+          <div class="p-3 bg-white rounded-2xl border border-slate-200 flex items-center justify-between shadow-sm">
+            <div>
+              <div class="text-xs font-extrabold text-[#0F172A]">${m.id} — ${m.totalKoli} Koli</div>
+              <div class="text-[11px] text-slate-500">${m.customer}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-[#1D4ED8] border border-blue-200">
+              ${m.weightKg} kg
+            </span>
+          </div>
+
+          ${stateMode === 'error' ? `
+            <div class="p-3.5 rounded-2xl bg-red-50 border border-red-300 text-[#B91C1C] flex items-start gap-2.5">
+              <div class="mt-0.5">${ICONS.alert}</div>
+              <div class="text-[11px] font-semibold leading-relaxed">
+                Izin lokasi GPS atau kamera belum aktif. Aktifkan untuk melanjutkan serah terima.
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Area Pengambilan Bukti Foto -->
+          ${stateMode === 'empty' || !appState.hasPhoto ? `
+            <div class="p-5 rounded-2xl bg-white border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-center gap-2.5">
+              <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center">
+                ${ICONS.camera}
+              </div>
+              <div class="text-[11px] text-slate-500">Belum ada bukti foto kemasan di lokasi tujuan</div>
+              <button type="button" onclick="captureHandoverPhoto()" class="px-3.5 py-2 rounded-xl bg-[#1D4ED8] text-white text-xs font-bold inline-flex items-center gap-1.5">
+                ${ICONS.camera}
+                <span>Ambil Foto Bukti Serah Terima</span>
+              </button>
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+              <!-- Pratinjau Foto Kemasan (SVG Ilustrasi Terstruktur) -->
+              <div class="relative h-32 bg-slate-800 flex items-center justify-center overflow-hidden">
+                <svg viewBox="0 0 320 120" class="w-full h-full">
+                  <rect width="320" height="120" fill="#1E293B"/>
+                  <rect x="24" y="28" width="90" height="70" rx="6" fill="#3B82F6" stroke="#93C5FD" stroke-width="2"/>
+                  <rect x="122" y="38" width="84" height="60" rx="6" fill="#2563EB" stroke="#93C5FD" stroke-width="2"/>
+                  <rect x="214" y="48" width="76" height="50" rx="6" fill="#0EA5E9" stroke="#BAE6FD" stroke-width="2"/>
+                  <text x="69" y="66" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="bold">Susu UHT</text>
+                  <text x="164" y="72" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="bold">Yogurt</text>
+                  <text x="252" y="76" text-anchor="middle" fill="#FFFFFF" font-size="8" font-weight="bold">Segel Utuh</text>
+                </svg>
+                <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center gap-1">
+                  ${ICONS.checkCircle} Foto Terlampir
+                </span>
+              </div>
+              <div class="p-2.5 bg-emerald-50 border-t border-emerald-200 text-[10px] text-[#15803D] space-y-0.5 font-medium">
+                <div>Waktu: <strong>16 Des 2026, 10:15 WIB</strong></div>
+                <div>GPS: <strong>-6.9174, 107.6191</strong> • <strong>Hash SHA-256 Terverifikasi</strong></div>
+              </div>
+            </div>
+          `}
+
+          <!-- Input Nama Penerima & Kondisi -->
+          <div class="p-3.5 bg-white rounded-2xl border border-slate-200 space-y-2.5 shadow-sm">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Penerima di Lokasi</label>
+              <input
+                type="text"
+                value="${appState.recipientName}"
+                oninput="appState.recipientName = this.value"
+                placeholder="Contoh: Ibu Ratna — Kepala Toko"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-[#0F172A]"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kondisi Barang Saat Diterima</label>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="setHandoverCondition('Baik & Lengkap')" class="py-2 px-2.5 rounded-xl border text-[11px] font-bold transition ${
+                  appState.handoverCondition === 'Baik & Lengkap'
+                    ? 'bg-emerald-50 border-[#15803D] text-[#15803D]'
+                    : 'bg-white border-slate-300 text-slate-600'
+                }">
+                  Baik &amp; Lengkap
+                </button>
+                <button type="button" onclick="setHandoverCondition('Ada Selisih')" class="py-2 px-2.5 rounded-xl border text-[11px] font-bold transition ${
+                  appState.handoverCondition === 'Ada Selisih'
+                    ? 'bg-amber-50 border-[#D97706] text-[#D97706]'
+                    : 'bg-white border-slate-300 text-slate-600'
+                }">
+                  Ada Selisih
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Simpan Offline-First -->
+          <button
+            type="button"
+            onclick="saveHandoverProof()"
+            ${stateMode === 'error' ? 'disabled' : ''}
+            class="mt-auto w-full py-3 px-4 rounded-xl bg-[#15803D] hover:bg-emerald-800 disabled:bg-slate-300 disabled:text-slate-500 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition"
+          >
+            ${ICONS.shield}
+            <span>Simpan Bukti Serah Terima</span>
+          </button>
+        </div>
+        ${renderMobileBottomNav('role')}
+      `;
+    }
+
+    // =========================================================================
+    // 6. AKSI INTERAKTIF & ALUR NAVIGASI ANTARLAYAR
+    // =========================================================================
+    function renderScreenContent(screenId, stateMode) {
+      switch (screenId) {
+        case 'screen-login': return renderScreen01(stateMode);
+        case 'screen-dashboard': return renderScreen02(stateMode);
+        case 'screen-delivery-list': return renderScreen03(stateMode);
+        case 'screen-create-manifest': return renderScreen04(stateMode);
+        case 'screen-scan-fefo': return renderScreen05(stateMode);
+        case 'screen-delivery-detail': return renderScreen06(stateMode);
+        case 'screen-handover': return renderScreen07(stateMode);
+        default: return '';
+      }
+    }
+
+    function navigateTo(screenId) {
+      appState.activeScreen = screenId;
+      appState.highlightedScreen = screenId;
+      renderAll();
+
+      if (appState.viewMode === 'grid') {
+        const el = document.getElementById(screenId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+      setTimeout(() => {
+        appState.highlightedScreen = null;
+        const el = document.getElementById(screenId);
+        if (el) el.classList.remove('frame-highlight');
+      }, 1400);
+    }
+
+    function quickLogin(role) {
+      appState.activeRole = role;
+      appState.loginEmail = `${ACTORS[role].nip.toLowerCase()}@silog.id`;
+      showToast(`Masuk sebagai ${ACTORS[role].name} (${ACTORS[role].shortRole})`);
+      navigateTo('screen-dashboard');
+    }
+
+    function openDeliveryDetail(doId) {
+      appState.selectedDoId = doId;
+      navigateTo('screen-delivery-detail');
+    }
+
+    function setDeliveryChip(chip) {
+      appState.deliveryFilterChip = chip;
+      renderAll();
+    }
+
+    function updateDeliverySearch(val) {
+      appState.deliverySearch = val;
+      renderAll();
+      const input = document.getElementById('delivery-search-input');
+      if (input) {
+        input.focus();
+        const len = val.length;
+        if (typeof input.setSelectionRange === 'function') {
+          input.setSelectionRange(len, len);
+        }
+      }
+    }
+
+    function setCreateCustomer(idx) {
+      appState.createCustomerIdx = parseInt(idx, 10) || 0;
+      renderAll();
+    }
+
+    function adjustCreateQty(itemType, delta) {
+      if (itemType === 'susu') {
+        appState.createQtySusu = Math.max(0, appState.createQtySusu + delta);
+      } else {
+        appState.createQtyYogurt = Math.max(0, appState.createQtyYogurt + delta);
+      }
+      renderAll();
+    }
+
+    function saveNewManifest() {
+      const totalKg = appState.createQtySusu * 12 + appState.createQtyYogurt * 8;
+      if (totalKg <= 0 || totalKg > 1000) return;
+
+      const cust = CUSTOMER_OPTIONS[appState.createCustomerIdx] || CUSTOMER_OPTIONS[0];
+      const nextNum = String(appState.manifests.length + 1).padStart(3, '0');
+      const newDoId = `DO-20261216-${nextNum}`;
+
+      appState.manifests.unshift({
+        id: newDoId,
+        customer: cust.name,
+        status: 'Siap Muat',
+        filterGroup: 'Siap Muat',
+        weightKg: totalKg,
+        maxCapacityKg: 1000,
+        totalKoli: appState.createQtySusu + appState.createQtyYogurt,
+        distance: cust.distance,
+        coords: cust.coords,
+        fleet: 'Daihatsu Gran Max Box B 9124 KXT',
+        driver: 'Budi Santoso (DRV-09)',
+        itemsSummary: `${appState.createQtySusu} Karton Susu UHT, ${appState.createQtyYogurt} Pack Yogurt`,
+        items: [
+          { batch: 'BCH-2026-08A', name: 'Susu UHT Full Cream 1L', qty: appState.createQtySusu, unit: 'Karton', unitWeight: 12, exp: '22 Des 2026' },
+          { batch: 'BCH-2026-09B', name: 'Yogurt Drink Stroberi', qty: appState.createQtyYogurt, unit: 'Pack', unitWeight: 8, exp: '25 Des 2026' }
+        ].filter((i) => i.qty > 0)
+      });
+
+      appState.selectedDoId = newDoId;
+      appState.deliveryFilterChip = 'Semua';
+      showToast(`Manifest baru ${newDoId} (${totalKg} kg) ditugaskan ke gudang.`);
+      navigateTo('screen-delivery-list');
+    }
+
+    function simulateScan(type) {
+      appState.scanResultType = type;
+      if (type === 'valid') {
+        appState.scannedSusuCount = Math.min(appState.targetSusuCount, appState.scannedSusuCount + 5);
+        showToast('Batch BCH-2026-08A lolos validasi FEFO!');
+      } else {
+        showToast('DITOLAK: Pelanggaran urutan FEFO pada BCH-2026-11C!');
+      }
+      renderAll();
+    }
+
+    function captureHandoverPhoto() {
+      appState.hasPhoto = true;
+      showToast('Foto bukti & metadata GPS/SHA-256 direkam.');
+      renderAll();
+    }
+
+    function setHandoverCondition(cond) {
+      appState.handoverCondition = cond;
+      renderAll();
+    }
+
+    function saveHandoverProof() {
+      const m = appState.manifests.find((x) => x.id === appState.selectedDoId) || appState.manifests[0];
+      m.status = 'Tersimpan Offline / Selesai';
+      m.filterGroup = 'Selesai';
+      appState.isOnline = false;
+      appState.pendingOfflineCount = 1;
+      appState.handoverSuccessBanner = true;
+      showToast(`Bukti ${m.id} tersimpan lokal di Sembast (antre sinkronisasi).`);
+      navigateTo('screen-dashboard');
+    }
+
+    function toggleConnectionMode() {
+      appState.isOnline = !appState.isOnline;
+      if (appState.isOnline) {
+        appState.handoverSuccessBanner = false;
+      }
+      renderAll();
+    }
+
+    function syncOfflineNow() {
+      appState.isOnline = true;
+      appState.handoverSuccessBanner = false;
+      appState.pendingOfflineCount = 0;
+      showToast('Sinkronisasi Sembast ke server berhasil!');
+      renderAll();
+    }
+
+    function setActorFilter(actor) {
+      appState.actorFilter = actor;
+      if (actor !== 'all') {
+        appState.activeRole = actor;
+      }
+      // Pastikan layar aktif di Mode Interaktif cocok dengan filter aktor
+      const allowed = SCREENS.filter((s) => actor === 'all' || s.actors.includes(actor));
+      if (!allowed.some((s) => s.id === appState.activeScreen)) {
+        appState.activeScreen = allowed[0].id;
+      }
+      renderAll();
+    }
+
+    function setGlobalState(st) {
+      appState.globalState = st;
+      renderAll();
+    }
+
+    function setViewMode(mode) {
+      appState.viewMode = mode;
+      renderAll();
+    }
+
+    function resetDemoData() {
+      appState.manifests = getInitialManifests();
+      appState.selectedDoId = 'DO-20261216-001';
+      appState.activeRole = 'penyelia';
+      appState.actorFilter = 'all';
+      appState.globalState = 'normal';
+      appState.isOnline = true;
+      appState.pendingOfflineCount = 1;
+      appState.handoverSuccessBanner = false;
+      appState.createQtySusu = 50;
+      appState.createQtyYogurt = 30;
+      appState.scanResultType = 'valid';
+      appState.scannedSusuCount = 35;
+      appState.hasPhoto = true;
+      appState.deliverySearch = '';
+      appState.deliveryFilterChip = 'Semua';
+      appState.activeScreen = 'screen-login';
+      showToast('Data demo dikembalikan ke kondisi awal.');
+      renderAll();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toolbar-toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3600);
+    }
+
+    // =========================================================================
+    // 7. RENDER UTAMA TOOLBAR & KANVAS 7 LAYAR
+    // =========================================================================
+    function renderToolbarState() {
+      document.querySelectorAll('.actor-btn').forEach((btn) => {
+        const active = btn.dataset.actorBtn === appState.actorFilter;
+        btn.className = `actor-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+          active ? 'bg-[#1D4ED8] text-white shadow-sm' : 'text-slate-600 hover:bg-white'
+        }`;
+      });
+
+      document.querySelectorAll('.state-btn').forEach((btn) => {
+        const active = btn.dataset.stateBtn === appState.globalState;
+        const activeColors = {
+          normal: 'bg-[#15803D] text-white shadow-sm',
+          empty: 'bg-slate-700 text-white shadow-sm',
+          loading: 'bg-[#1D4ED8] text-white shadow-sm',
+          error: 'bg-[#B91C1C] text-white shadow-sm'
+        };
+        btn.className = `state-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+          active ? activeColors[appState.globalState] : 'text-slate-600 hover:bg-white'
+        }`;
+      });
+
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        const active = btn.dataset.modeBtn === appState.viewMode;
+        btn.className = `mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold transition ${
+          active ? 'bg-[#0F172A] text-white shadow-sm' : 'text-slate-600 hover:bg-white'
+        }`;
+      });
+
+      const actorObj = ACTORS[appState.activeRole];
+      document.getElementById('toolbar-active-actor').textContent = `${actorObj.name} (${actorObj.nip} • ${actorObj.shortRole})`;
+
+      const connEl = document.getElementById('toolbar-connection-badge');
+      if (appState.isOnline && !appState.handoverSuccessBanner) {
+        connEl.textContent = 'Online • Tersinkron';
+        connEl.className = 'inline-flex items-center gap-1 font-semibold text-[#15803D] underline decoration-dotted cursor-pointer';
+      } else {
+        connEl.textContent = `Offline • ${appState.pendingOfflineCount} Tersimpan Lokal (Sembast)`;
+        connEl.className = 'inline-flex items-center gap-1 font-semibold text-[#D97706] underline decoration-dotted cursor-pointer';
+      }
+    }
+
+    function renderAll() {
+      renderToolbarState();
+
+      const visibleScreens = SCREENS.filter(
+        (s) => appState.actorFilter === 'all' || s.actors.includes(appState.actorFilter)
+      );
+
+      // Bar Mode Interaktif
+      const interactiveBar = document.getElementById('interactive-bar');
+      const jumpPills = document.getElementById('interactive-jump-pills');
+      if (appState.viewMode === 'interactive') {
+        interactiveBar.classList.remove('hidden');
+        const activeObj = SCREENS.find((s) => s.id === appState.activeScreen) || visibleScreens[0];
+        document.getElementById('interactive-screen-title').textContent = activeObj.label;
+        jumpPills.innerHTML = visibleScreens.map((s) => {
+          const isCur = s.id === appState.activeScreen;
+          return `
+            <button type="button" onclick="navigateTo('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+              isCur ? 'bg-[#1D4ED8] text-white border-[#1D4ED8]' : 'bg-slate-50 text-slate-600 border-slate-300 hover:bg-slate-100'
+            }">
+              ${s.code}
+            </button>
+          `;
+        }).join('');
+      } else {
+        interactiveBar.classList.add('hidden');
+      }
+
+      // Render Frame-Frame Mobile di #figma-canvas
+      const canvas = document.getElementById('figma-canvas');
+      const screensToRender = appState.viewMode === 'interactive'
+        ? visibleScreens.filter((s) => s.id === appState.activeScreen)
+        : visibleScreens;
+
+      const stateLabelMap = {
+        normal: 'Normal',
+        empty: 'Kosong',
+        loading: 'Memuat',
+        error: 'Gagal'
+      };
+
+      canvas.innerHTML = screensToRender.map((s) => {
+        const isHighlighted = appState.highlightedScreen === s.id;
+        return `
+          <div class="flex flex-col items-center">
+            <!-- Label Judul Jelas Di Atas Setiap Frame (Figma Friendly) -->
+            <div class="w-[360px] mb-2.5 px-1 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="text-sm font-extrabold text-[#0F172A] truncate">${s.label}</h3>
+                <div class="text-[11px] text-slate-500 font-medium">${s.actorTag} • State: ${stateLabelMap[appState.globalState]}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-md bg-white border border-slate-300 text-[10px] font-mono font-semibold text-slate-600 shrink-0">
+                360×800
+              </span>
+            </div>
+
+            <!-- Kontainer Frame Mobile Tetap 360px x min-height 800px -->
+            <div
+              id="${s.id}"
+              class="mobile-frame rounded-3xl border border-slate-300 shadow-md flex flex-col ${isHighlighted ? 'frame-highlight' : ''}"
+            >
+              ${renderScreenContent(s.id, appState.globalState)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Inisialisasi awal
+    renderAll();
+  </script>
+</body>
+</html>
