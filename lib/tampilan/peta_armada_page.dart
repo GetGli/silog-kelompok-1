@@ -7,7 +7,18 @@ import '../data/data_contoh.dart';
 import '../data/layanan_lokasi.dart';
 
 class PetaArmadaPage extends StatefulWidget {
-  const PetaArmadaPage({super.key});
+  final LatLng? fokusTitik;
+  final String? labelFokus;
+  final LatLng? titikAsal;
+  final String? labelAsal;
+
+  const PetaArmadaPage({
+    super.key,
+    this.fokusTitik,
+    this.labelFokus,
+    this.titikAsal,
+    this.labelAsal,
+  });
 
   @override
   State<PetaArmadaPage> createState() => _PetaArmadaPageState();
@@ -43,11 +54,12 @@ class _PetaArmadaPageState extends State<PetaArmadaPage> {
 
   @override
   Widget build(BuildContext context) {
+    final titikAsal = widget.titikAsal ?? _gudang;
     final jarak = _posisiSaya == null
         ? null
         : _layanan.jarakMeter(
-            _gudang.latitude,
-            _gudang.longitude,
+            titikAsal.latitude,
+            titikAsal.longitude,
             _posisiSaya!.latitude,
             _posisiSaya!.longitude,
           );
@@ -57,8 +69,13 @@ class _PetaArmadaPageState extends State<PetaArmadaPage> {
         .where((p) => p.punyaKoordinatDiterima)
         .toList();
 
+    final pusatAwal = widget.fokusTitik ?? titikAsal;
+    final zoomAwal = widget.fokusTitik != null ? 11.0 : 12.0;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Posisi Armada')),
+      appBar: AppBar(
+        title: Text(widget.labelFokus ?? 'Posisi Armada'),
+      ),
       body: Column(
         children: [
           if (_pesanError != null)
@@ -74,27 +91,103 @@ class _PetaArmadaPageState extends State<PetaArmadaPage> {
           Expanded(
             child: FlutterMap(
               mapController: _peta,
-              options: const MapOptions(
-                initialCenter: _gudang,
-                initialZoom: 12,
+              options: MapOptions(
+                initialCenter: pusatAwal,
+                initialZoom: zoomAwal,
               ),
               children: [
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'id.ac.ulbi.silog',
                 ),
+                PolylineLayer(
+                  polylines: [
+                    if (widget.fokusTitik != null)
+                      Polyline(
+                        points: [titikAsal, widget.fokusTitik!],
+                        strokeWidth: 3,
+                        color: Colors.blue.shade700,
+                      ),
+                    if (_posisiSaya != null)
+                      Polyline(
+                        points: [titikAsal, _posisiSaya!],
+                        strokeWidth: 3,
+                        color: Colors.indigo,
+                      ),
+                  ],
+                ),
                 MarkerLayer(
                   markers: [
-                    const Marker(
-                      point: _gudang,
-                      width: 44,
-                      height: 44,
-                      child: Icon(
-                        Icons.warehouse,
-                        size: 36,
-                        color: Colors.brown,
+                    Marker(
+                      point: titikAsal,
+                      width: 110,
+                      height: 58,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (widget.labelAsal != null)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.brown.shade800,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                widget.labelAsal!,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          const Icon(
+                            Icons.warehouse,
+                            size: 34,
+                            color: Colors.brown,
+                          ),
+                        ],
                       ),
                     ),
+                    if (widget.fokusTitik != null)
+                      Marker(
+                        point: widget.fokusTitik!,
+                        width: 120,
+                        height: 60,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.blue.shade800,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                widget.labelFokus ?? 'Tujuan',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Icon(
+                              Icons.flag,
+                              size: 34,
+                              color: Colors.blue.shade700,
+                            ),
+                          ],
+                        ),
+                      ),
                     if (_posisiSaya != null)
                       Marker(
                         point: _posisiSaya!,
@@ -146,16 +239,6 @@ class _PetaArmadaPageState extends State<PetaArmadaPage> {
                     ),
                   ],
                 ),
-                if (_posisiSaya != null)
-                  PolylineLayer(
-                    polylines: [
-                      Polyline(
-                        points: [_gudang, _posisiSaya!],
-                        strokeWidth: 3,
-                        color: Colors.indigo,
-                      ),
-                    ],
-                  ),
                 ExpandableAttributionLayer(
                   expandedBuilder: (context) =>
                       Text('© OpenStreetMap contributors'),
