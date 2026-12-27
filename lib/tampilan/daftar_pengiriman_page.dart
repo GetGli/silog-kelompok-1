@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/data_contoh.dart';
 import '../data/stok_repository.dart';
 import '../layanan/auth_service.dart';
+import '../model/armada.dart';
 import '../model/pengiriman.dart';
 import '../widget/kartu_pengiriman.dart';
 import '../widget/ringkasan_pengiriman.dart';
@@ -44,6 +45,18 @@ class _DaftarPengirimanPageState extends State<DaftarPengirimanPage> {
       ? _daftar
       : _daftar.where((p) => p.status == _filterStatus).toList();
 
+  Color _warnaKapasitas(double persen) {
+    if (persen > 100) return Colors.red;
+    if (persen >= 80) return Colors.orange;
+    return Colors.green;
+  }
+
+  String _formatKg(double nilai) {
+    return nilai == nilai.roundToDouble()
+        ? nilai.toStringAsFixed(0)
+        : nilai.toStringAsFixed(1);
+  }
+
   Future<void> _bukaFormulir() async {
     final hasil = await Navigator.push<Pengiriman>(
       context,
@@ -74,6 +87,7 @@ class _DaftarPengirimanPageState extends State<DaftarPengirimanPage> {
     }
 
     return ListView.builder(
+      padding: const EdgeInsets.only(bottom: 88),
       itemCount: daftar.length,
       itemBuilder: (context, index) {
         final item = daftar[index];
@@ -109,8 +123,7 @@ class _DaftarPengirimanPageState extends State<DaftarPengirimanPage> {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Widget _tabPengiriman(BuildContext context) {
     const opsi = ['Semua', 'Menunggu Pickup', 'Dalam Perjalanan', 'Diterima'];
 
     final totalNilaiBarang = _daftar.fold<double>(
@@ -118,121 +131,257 @@ class _DaftarPengirimanPageState extends State<DaftarPengirimanPage> {
       (total, item) => total + item.nilaiBarang,
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Daftar Pengiriman'),
-        actions: [
-          IconButton(
-            tooltip: 'Pindai Kode Barang',
-            icon: const Icon(Icons.qr_code_scanner),
-            onPressed: () async {
-              final hasil = await Navigator.push<List<String>>(
-                context,
-                MaterialPageRoute(builder: (_) => const PindaiPage()),
+    return Column(
+      children: [
+        RingkasanPengiriman(
+          jumlahPengiriman: _daftar.length,
+          totalNilaiBarang: totalNilaiBarang,
+        ),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            children: opsi.map((o) {
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(o),
+                  selected: _filterStatus == o,
+                  onSelected: (_) {
+                    setState(() => _filterStatus = o);
+                  },
+                ),
               );
-              if (!context.mounted || hasil == null || hasil.isEmpty) return;
+            }).toList(),
+          ),
+        ),
+        Text('Menampilkan ${_hasilSaring.length} dari ${_daftar.length} data'),
+        Expanded(child: _daftarPengiriman(context)),
+      ],
+    );
+  }
 
-              final gudang = await StokRepository.instance.tambahDariPemindaian(
-                hasil,
-              );
-              if (!context.mounted) return;
+  Widget _kartuArmada(BuildContext context, Armada armada) {
+    final teks = Theme.of(context).textTheme;
+    final pengirimanAktif = _daftar
+        .where(
+          (p) =>
+              p.armada?.idArmada == armada.idArmada && p.status != 'Diterima',
+        )
+        .toList();
 
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    '${hasil.length} barang terpindai ditambahkan (+1 unit) ke gudang $gudang',
+    final Pengiriman? muatanTerbesar = pengirimanAktif.isEmpty
+        ? null
+        : pengirimanAktif.reduce(
+            (a, b) => a.beratMuatanKg >= b.beratMuatanKg ? a : b,
+          );
+    final double persenTertinggi = muatanTerbesar?.persentaseKapasitas ?? 0;
+    final Color warnaBar = _warnaKapasitas(persenTertinggi);
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: Theme.of(context)
+                      .colorScheme
+                      .primaryContainer,
+                  child: Icon(
+                    Icons.local_shipping,
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
                   ),
                 ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Posisi Armada',
-            icon: const Icon(Icons.map),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const PetaArmadaPage()),
-              );
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.cloud_download),
-            tooltip: 'Order Layanan Web',
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const OrderPage()),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: widget.modeGelap
-                ? 'Aktifkan Mode Terang'
-                : 'Aktifkan Mode Gelap',
-            icon: Icon(widget.modeGelap ? Icons.light_mode : Icons.dark_mode),
-            onPressed: () {
-              widget.onModeGelapChanged(!widget.modeGelap);
-            },
-          ),
-          IconButton(
-            tooltip: 'Manajemen Stok Gudang',
-            icon: const Icon(Icons.warehouse),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const StokPage()),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Akun & Autentikasi',
-            icon: const Icon(Icons.person_outline),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => LoginPage(authService: widget.authService),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(armada.namaKendaraan, style: teks.titleMedium),
+                      Text(
+                        '${armada.jenis} • ${armada.platNomor}',
+                        style: teks.bodySmall,
+                      ),
+                    ],
+                  ),
                 ),
-              );
-            },
-          ),
-        ],
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: (armada.tersedia ? Colors.green : Colors.grey)
+                        .withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    armada.tersedia ? 'Tersedia' : 'Tidak Tersedia',
+                    style: teks.labelSmall?.copyWith(
+                      color: armada.tersedia ? Colors.green : Colors.grey,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Kapasitas Maksimal: ${_formatKg(armada.kapasitasKg)} kg',
+              style: teks.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              muatanTerbesar == null
+                  ? 'Belum ada pengiriman aktif pada kendaraan ini.'
+                  : 'Pengiriman aktif: ${pengirimanAktif.length} resi • '
+                        'Muatan tertinggi: '
+                        '${_formatKg(muatanTerbesar.beratMuatanKg)} / '
+                        '${_formatKg(armada.kapasitasKg)} kg '
+                        '(${persenTertinggi.toStringAsFixed(1)}%)',
+              style: teks.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: (persenTertinggi / 100).clamp(0.0, 1.0),
+                minHeight: 7,
+                color: muatanTerbesar == null ? Colors.grey : warnaBar,
+                backgroundColor: Colors.grey.shade300,
+              ),
+            ),
+            if (pengirimanAktif.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: pengirimanAktif.map((p) {
+                  return Chip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(
+                      '${p.resi} (${p.persentaseKapasitas.toStringAsFixed(1)}%)',
+                      style: teks.labelSmall,
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ],
+        ),
       ),
-      body: Column(
-        children: [
-          RingkasanPengiriman(
-            jumlahPengiriman: _daftar.length,
-            totalNilaiBarang: totalNilaiBarang,
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: opsi.map((o) {
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(o),
-                    selected: _filterStatus == o,
-                    onSelected: (_) {
-                      setState(() => _filterStatus = o);
-                    },
+    );
+  }
+
+  Widget _tabArmada(BuildContext context) {
+    return ListView.builder(
+      padding: const EdgeInsets.only(top: 8, bottom: 88),
+      itemCount: dataArmada.length,
+      itemBuilder: (context, index) => _kartuArmada(context, dataArmada[index]),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Daftar Pengiriman'),
+          actions: [
+            IconButton(
+              tooltip: 'Pindai Kode Barang',
+              icon: const Icon(Icons.qr_code_scanner),
+              onPressed: () async {
+                final hasil = await Navigator.push<List<String>>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PindaiPage()),
+                );
+                if (!context.mounted || hasil == null || hasil.isEmpty) return;
+
+                final gudang = await StokRepository.instance
+                    .tambahDariPemindaian(hasil);
+                if (!context.mounted) return;
+
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      '${hasil.length} barang terpindai ditambahkan (+1 unit) ke gudang $gudang',
+                    ),
                   ),
                 );
-              }).toList(),
+              },
             ),
+            IconButton(
+              tooltip: 'Posisi Armada',
+              icon: const Icon(Icons.map),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PetaArmadaPage()),
+                );
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.cloud_download),
+              tooltip: 'Order Layanan Web',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const OrderPage()),
+                );
+              },
+            ),
+            IconButton(
+              tooltip: widget.modeGelap
+                  ? 'Aktifkan Mode Terang'
+                  : 'Aktifkan Mode Gelap',
+              icon: Icon(widget.modeGelap ? Icons.light_mode : Icons.dark_mode),
+              onPressed: () {
+                widget.onModeGelapChanged(!widget.modeGelap);
+              },
+            ),
+            IconButton(
+              tooltip: 'Manajemen Stok Gudang',
+              icon: const Icon(Icons.warehouse),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const StokPage()),
+                );
+              },
+            ),
+            IconButton(
+              tooltip: 'Akun & Autentikasi',
+              icon: const Icon(Icons.person_outline),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => LoginPage(authService: widget.authService),
+                  ),
+                );
+              },
+            ),
+          ],
+          bottom: const TabBar(
+            tabs: [
+              Tab(icon: Icon(Icons.inventory_2_outlined), text: 'Pengiriman'),
+              Tab(icon: Icon(Icons.local_shipping_outlined), text: 'Armada'),
+            ],
           ),
-          Text(
-            'Menampilkan ${_hasilSaring.length} dari ${_daftar.length} data',
-          ),
-          Expanded(child: _daftarPengiriman(context)),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _bukaFormulir,
-        icon: const Icon(Icons.add),
-        label: const Text('Pengiriman Baru'),
+        ),
+        body: TabBarView(
+          children: [_tabPengiriman(context), _tabArmada(context)],
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          onPressed: _bukaFormulir,
+          icon: const Icon(Icons.add),
+          label: const Text('Pengiriman Baru'),
+        ),
       ),
     );
   }

@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'armada.dart';
 import 'barang.dart';
 import 'gudang.dart';
 import 'pelanggan.dart';
@@ -12,6 +13,10 @@ class Pengiriman {
   final Pelanggan pelanggan;
   final int jumlah;
   final DateTime tanggalKirim;
+
+  // Anggota 2: Relasi kendaraan & berat muatan (opsional agar kode lama tetap jalan)
+  final Armada? armada;
+  final double beratMuatanKg;
 
   String _status;
 
@@ -41,6 +46,8 @@ class Pengiriman {
     required this.pelanggan,
     required this.jumlah,
     required this.tanggalKirim,
+    this.armada,
+    this.beratMuatanKg = 0,
     String status = 'Draft',
     this.latitudeDiterima,
     this.longitudeDiterima,
@@ -51,6 +58,12 @@ class Pengiriman {
   }) : _status = status {
     if (jumlah <= 0) {
       throw ArgumentError('Jumlah pengiriman harus lebih besar dari nol.');
+    }
+
+    if (beratMuatanKg < 0 || beratMuatanKg.isNaN || beratMuatanKg.isInfinite) {
+      throw ArgumentError(
+        'Berat muatan harus berupa angka valid dan tidak boleh negatif.',
+      );
     }
 
     if (!_daftarStatus.contains(status)) {
@@ -65,16 +78,20 @@ class Pengiriman {
     required Barang barang,
     required Pelanggan pelanggan,
     required int jumlah,
+    Armada? armada,
+    double beratMuatanKg = 0,
   }) : this(
-          resi: resi,
-          asal: asal,
-          kotaTujuan: kotaTujuan,
-          barang: barang,
-          pelanggan: pelanggan,
-          jumlah: jumlah,
-          tanggalKirim: DateTime.now(),
-          status: 'Menunggu Pickup',
-        );
+         resi: resi,
+         asal: asal,
+         kotaTujuan: kotaTujuan,
+         barang: barang,
+         pelanggan: pelanggan,
+         jumlah: jumlah,
+         tanggalKirim: DateTime.now(),
+         armada: armada,
+         beratMuatanKg: beratMuatanKg,
+         status: 'Menunggu Pickup',
+       );
 
   String get status => _status;
 
@@ -82,6 +99,17 @@ class Pengiriman {
 
   bool get punyaKoordinatDiterima =>
       latitudeDiterima != null && longitudeDiterima != null;
+
+  // Anggota 2: Getter kapasitas kendaraan untuk UI & validasi
+  double get persentaseKapasitas {
+    if (armada == null) return 0;
+    return armada!.hitungPersentaseMuatan(beratMuatanKg);
+  }
+
+  bool get isOverload {
+    if (armada == null) return false;
+    return armada!.apakahOverload(beratMuatanKg);
+  }
 
   void ubahStatus(String statusBaru) {
     if (!_daftarStatus.contains(statusBaru)) {
