@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'barang.dart';
+import 'bukti_serah_terima.dart';
 import 'gudang.dart';
 import 'pelanggan.dart';
 
@@ -25,6 +26,15 @@ class Pengiriman {
   Uint8List? fotoBuktiBytes;
   String? namaFileFoto;
 
+  // Anggota 4 (T-08 & T-09): Koordinat tujuan opsional & metadata bukti serah terima
+  double? latitudeTujuan;
+  double? longitudeTujuan;
+  String? namaPenerima;
+  String? kondisiDiterima;
+  String? catatanDiterima;
+  String? sha256Foto;
+  String? statusSinkronBukti;
+
   static const List<String> _daftarStatus = [
     'Draft',
     'Menunggu Pickup',
@@ -48,6 +58,13 @@ class Pengiriman {
     this.waktuDiterima,
     this.fotoBuktiBytes,
     this.namaFileFoto,
+    this.latitudeTujuan,
+    this.longitudeTujuan,
+    this.namaPenerima,
+    this.kondisiDiterima,
+    this.catatanDiterima,
+    this.sha256Foto,
+    this.statusSinkronBukti,
   }) : _status = status {
     if (jumlah <= 0) {
       throw ArgumentError('Jumlah pengiriman harus lebih besar dari nol.');
@@ -115,6 +132,22 @@ class Pengiriman {
   void simpanFotoBukti(Uint8List bytes, {String? namaFile}) {
     fotoBuktiBytes = bytes;
     namaFileFoto = namaFile;
+  }
+
+  /// Menerapkan data bukti serah terima offline-first (KF-04) ke objek pengiriman.
+  void terapkanBukti(BuktiSerahTerima bukti) {
+    ubahStatus('Diterima');
+    latitudeDiterima = bukti.latitude;
+    longitudeDiterima = bukti.longitude;
+    ketelitianDiterima = bukti.ketelitian;
+    waktuDiterima = bukti.waktuTerima;
+    fotoBuktiBytes = bukti.fotoBytes;
+    namaFileFoto = bukti.namaFileFoto;
+    namaPenerima = bukti.namaPenerima;
+    kondisiDiterima = bukti.kondisiBarang;
+    catatanDiterima = bukti.catatan;
+    sha256Foto = bukti.sha256Foto;
+    statusSinkronBukti = bukti.statusSinkron;
   }
 
   @override
