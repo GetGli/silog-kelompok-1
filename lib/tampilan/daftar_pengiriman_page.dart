@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../data/data_contoh.dart';
 import '../data/stok_repository.dart';
+import '../layanan/auth_service.dart';
 import '../model/pengiriman.dart';
 import '../widget/kartu_pengiriman.dart';
 import '../widget/ringkasan_pengiriman.dart';
 import 'detail_pengiriman_page.dart';
 import 'form_pengiriman_page.dart';
+import 'login_page.dart';
 import 'order_page.dart';
 import 'peta_armada_page.dart';
 import 'pindai_page.dart';
@@ -15,11 +17,13 @@ import 'stok_page.dart';
 class DaftarPengirimanPage extends StatefulWidget {
   final bool modeGelap;
   final ValueChanged<bool> onModeGelapChanged;
+  final AuthService? authService;
 
   const DaftarPengirimanPage({
     super.key,
     required this.modeGelap,
     required this.onModeGelapChanged,
+    this.authService,
   });
 
   @override
@@ -178,6 +182,18 @@ class _DaftarPengirimanPageState extends State<DaftarPengirimanPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const StokPage()),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'Akun & Autentikasi',
+            icon: const Icon(Icons.person_outline),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => LoginPage(authService: widget.authService),
+                ),
               );
             },
           ),
