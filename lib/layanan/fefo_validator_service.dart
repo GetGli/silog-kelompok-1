@@ -40,7 +40,7 @@ class HasilValidasiFefo {
 /// Layanan validasi urutan FEFO dan pencatatan antrean sinkronisasi offline
 /// untuk barang keluar gudang (KF-02, KF-05, KF-06, KNF-02, KNF-04).
 class FefoValidatorService {
-  static const String jenisEntitasValidasiFefo = 'validasi_fefo';
+  static const String jenisEntitasValidasiFefo = 'batch_fefo';
 
   final RepositoriProdukBatch _batchRepository;
   final RepositoriAntreanSinkronisasi _antreanRepository;

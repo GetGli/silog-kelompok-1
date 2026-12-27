@@ -174,7 +174,7 @@ void main() {
 
     final antrean = await antreanRepo.ambilSemuaAntrean();
     expect(antrean.length, 1);
-    expect(antrean.first.jenisEntitas, 'validasi_fefo');
+    expect(antrean.first.jenisEntitas, 'batch_fefo');
     expect(antrean.first.status, StatusSinkronisasi.menunggu);
     expect(antrean.first.payload['idBatch'], 'BCH-2026-08A');
     expect(antrean.first.payload['jumlahKeluar'], 2);
