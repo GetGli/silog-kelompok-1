@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/data_contoh.dart';
-import '../layanan/kapasitas_validator_service.dart';
-import '../model/armada.dart';
 import '../model/barang.dart';
 import '../model/pelanggan.dart';
 import '../model/pengiriman.dart';
@@ -32,15 +30,6 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
 
   String _kotaTujuan = 'Surabaya';
   DateTime _tanggalKirim = DateUtils.dateOnly(DateTime.now());
-  Armada? _armadaTerpilih;
-
-  @override
-  void initState() {
-    super.initState();
-    if (dataArmada.isNotEmpty) {
-      _armadaTerpilih = dataArmada.first;
-    }
-  }
 
   @override
   void dispose() {
@@ -53,25 +42,6 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
     _teleponC.dispose();
     _alamatC.dispose();
     super.dispose();
-  }
-
-  double get _totalBeratMuatan {
-    final beratSatuan = double.tryParse(_beratC.text.trim()) ?? 0;
-    final jumlah = int.tryParse(_jumlahC.text.trim()) ?? 0;
-    if (beratSatuan <= 0 || jumlah <= 0) return 0;
-    return beratSatuan * jumlah;
-  }
-
-  String _formatKg(double nilai) {
-    return nilai == nilai.roundToDouble()
-        ? nilai.toStringAsFixed(0)
-        : nilai.toStringAsFixed(1);
-  }
-
-  Color _warnaKapasitas(double persen) {
-    if (persen > 100) return Colors.red;
-    if (persen >= 80) return Colors.orange;
-    return Colors.green;
   }
 
   String? _wajib(String? v, String label) {
@@ -170,46 +140,6 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
       return;
     }
 
-    final armada = _armadaTerpilih;
-    if (armada == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pilih armada terlebih dahulu')),
-      );
-      return;
-    }
-
-    final beratSatuan = double.parse(_beratC.text.trim());
-    final jumlah = int.parse(_jumlahC.text.trim());
-    final totalBerat = beratSatuan * jumlah;
-
-    // Validasi penolakan overload (KF-01)
-    final hasilValidasi = KapasitasValidatorService.validasi(
-      armada: armada,
-      totalBeratKg: totalBerat,
-    );
-
-    if (!hasilValidasi.valid) {
-      showDialog(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          icon: const Icon(
-            Icons.warning_amber_rounded,
-            color: Colors.red,
-            size: 36,
-          ),
-          title: const Text('Overload Ditolak (KF-01)'),
-          content: Text(hasilValidasi.pesan),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Mengerti'),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-
     final waktuSekarang = DateTime.now();
 
     final pengiriman = Pengiriman(
@@ -220,7 +150,7 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
         kode: 'B-${waktuSekarang.microsecondsSinceEpoch % 10000}',
         nama: _namaBarangC.text.trim(),
         hargaSatuan: double.parse(_hargaC.text.trim()),
-        beratKg: beratSatuan,
+        beratKg: double.parse(_beratC.text.trim()),
       ),
       pelanggan: Pelanggan(
         kode: 'PLG-${waktuSekarang.microsecondsSinceEpoch % 1000000}',
@@ -228,74 +158,12 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
         nomorTelepon: _teleponC.text.trim(),
         alamat: _alamatC.text.trim(),
       ),
-      jumlah: jumlah,
+      jumlah: int.parse(_jumlahC.text.trim()),
       tanggalKirim: _tanggalKirim,
-      armada: armada,
-      beratMuatanKg: totalBerat,
       status: 'Menunggu Pickup',
     );
 
     Navigator.pop(context, pengiriman);
-  }
-
-  Widget _kartuEstimasiKapasitas(BuildContext context) {
-    final armada = _armadaTerpilih;
-    if (armada == null) return const SizedBox.shrink();
-
-    final totalBerat = _totalBeratMuatan;
-    final persen = armada.hitungPersentaseMuatan(totalBerat);
-    final overload = armada.apakahOverload(totalBerat);
-    final warna = totalBerat == 0 ? Colors.grey : _warnaKapasitas(persen);
-    final teks = Theme.of(context).textTheme;
-
-    return Card(
-      margin: const EdgeInsets.only(top: 12),
-      color: overload
-          ? Colors.red.withValues(alpha: 0.08)
-          : Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Estimasi Kapasitas — ${armada.namaKendaraan} (${armada.platNomor})',
-              style: teks.labelLarge,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${_formatKg(totalBerat)} / ${_formatKg(armada.kapasitasKg)} kg '
-              '(${persen.toStringAsFixed(1)}%)',
-              style: teks.bodyMedium?.copyWith(
-                color: warna,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: (persen / 100).clamp(0.0, 1.0),
-                minHeight: 7,
-                color: warna,
-                backgroundColor: Colors.grey.shade300,
-              ),
-            ),
-            if (overload) ...[
-              const SizedBox(height: 6),
-              Text(
-                'Kelebihan ${_formatKg(totalBerat - armada.kapasitasKg)} kg — '
-                'akan ditolak saat disimpan (KF-01).',
-                style: teks.bodySmall?.copyWith(
-                  color: Colors.red,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
   }
 
   @override
@@ -347,9 +215,8 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
             TextFormField(
               controller: _beratC,
               decoration: const InputDecoration(
-                labelText: 'Berat Barang per Unit (kg)',
+                labelText: 'Berat Barang (kg)',
                 hintText: 'Contoh: 2.5',
-                helperText: 'Total muatan = berat per unit × jumlah',
                 border: OutlineInputBorder(),
               ),
               keyboardType: const TextInputType.numberWithOptions(
@@ -358,7 +225,6 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
               ],
-              onChanged: (_) => setState(() {}),
               validator: _validasiBerat,
             ),
             const SizedBox(height: 12),
@@ -371,31 +237,8 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
               ),
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              onChanged: (_) => setState(() {}),
               validator: (v) => _validasiAngka(v, 'Jumlah'),
             ),
-            const SizedBox(height: 12),
-
-            DropdownButtonFormField<Armada>(
-              initialValue: _armadaTerpilih,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Pilih Armada / Kendaraan',
-                border: OutlineInputBorder(),
-              ),
-              items: dataArmada.map((armada) {
-                return DropdownMenuItem(
-                  value: armada,
-                  child: Text(
-                    '${armada.namaKendaraan} (${_formatKg(armada.kapasitasKg)} kg)',
-                  ),
-                );
-              }).toList(),
-              onChanged: (nilai) => setState(() => _armadaTerpilih = nilai),
-              validator: (nilai) =>
-                  nilai == null ? 'Pilih armada terlebih dahulu' : null,
-            ),
-            _kartuEstimasiKapasitas(context),
             const SizedBox(height: 20),
 
             Text(
