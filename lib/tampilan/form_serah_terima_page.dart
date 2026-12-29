@@ -3,28 +3,36 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../data/antrean_sinkronisasi_repository.dart';
 import '../data/bukti_repository.dart';
 import '../data/layanan_lokasi.dart';
+import '../layanan/auth_service.dart';
+import '../layanan/authorization_guard.dart';
 import '../layanan/bukti_hash.dart';
+import '../model/antrean_sinkronisasi.dart';
 import '../model/bukti_serah_terima.dart';
 import '../model/pengiriman.dart';
 import 'kamera_bukti_page.dart';
 
-/// Layar Form Serah Terima & Bukti Foto Offline-First (T-09 / KF-04).
+/// Layar Form Serah Terima & Bukti Foto Offline-First (T-09 / KF-04 / KF-05).
 /// Mencakup pengambilan foto, input nama penerima, GPS, checksum SHA-256,
-/// serta penyimpanan lokal ke Sembast ketika perangkat offline.
+/// penyimpanan lokal ke Sembast, serta pendaftaran ke antrean sinkronisasi.
 class FormSerahTerimaPage extends StatefulWidget {
   final Pengiriman pengiriman;
   final BuktiSerahTerima? buktiSebelumnya;
   final BuktiRepository? repository;
+  final RepositoriAntreanSinkronisasi? antreanRepository;
   final LayananLokasi? layananLokasi;
+  final AuthService? authService;
 
   const FormSerahTerimaPage({
     super.key,
     required this.pengiriman,
     this.buktiSebelumnya,
     this.repository,
+    this.antreanRepository,
     this.layananLokasi,
+    this.authService,
   });
 
   @override
@@ -38,6 +46,7 @@ class _FormSerahTerimaPageState extends State<FormSerahTerimaPage> {
   late final TextEditingController _namaPenerimaC;
   late final TextEditingController _catatanC;
   late final BuktiRepository _repository;
+  late final RepositoriAntreanSinkronisasi _antreanRepository;
   late final LayananLokasi _layananLokasi;
 
   String _kondisiBarang = BuktiSerahTerima.daftarKondisi.first;
@@ -59,6 +68,8 @@ class _FormSerahTerimaPageState extends State<FormSerahTerimaPage> {
   void initState() {
     super.initState();
     _repository = widget.repository ?? BuktiRepository.instance;
+    _antreanRepository =
+        widget.antreanRepository ?? AntreanSinkronisasiRepository.instance;
     _layananLokasi = widget.layananLokasi ?? LayananLokasi();
 
     final lama = widget.buktiSebelumnya;
@@ -250,6 +261,18 @@ class _FormSerahTerimaPageState extends State<FormSerahTerimaPage> {
       return;
     }
 
+    if (widget.authService != null) {
+      final sesi = await widget.authService!.sesiAktif();
+      try {
+        const AuthorizationGuard().wajibBoleh(sesi, IzinAksi.serahTerima);
+      } on AksesDitolak catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.pesan)));
+        return;
+      }
+    }
+
     setState(() => _sedangSimpan = true);
     try {
       final bytes = _fotoBytes!;
@@ -273,6 +296,56 @@ class _FormSerahTerimaPageState extends State<FormSerahTerimaPage> {
 
       final idTersimpan = await _repository.simpan(bukti);
       final buktiFinal = bukti.salinDengan(id: idTersimpan);
+
+      // Daftarkan ke antrean sinkronisasi offline Anggota 1 (jenisEntitas: 'serah_terima')
+      // tanpa menyimpan blob biner Uint8List di dalam payload JSON.
+      final ts = waktu.toUtc().millisecondsSinceEpoch;
+      final antrean = AntreanSinkronisasi(
+        id: 'bst-${buktiFinal.resi}-$ts',
+        idempotencyKey: 'serah_terima:${buktiFinal.resi}:$ts',
+        jenisEntitas: 'serah_terima',
+        operasi: OperasiSinkronisasi.buat,
+        payload: {
+          'resi': buktiFinal.resi,
+          'idBuktiLokal': idTersimpan,
+          'namaPenerima': buktiFinal.namaPenerima,
+          'kondisiBarang': buktiFinal.kondisiBarang,
+          if (buktiFinal.catatan != null) 'catatan': buktiFinal.catatan,
+          'latitude': buktiFinal.latitude,
+          'longitude': buktiFinal.longitude,
+          if (buktiFinal.ketelitian != null)
+            'ketelitian': buktiFinal.ketelitian,
+          'waktuTerima': buktiFinal.waktuTerima.toUtc().toIso8601String(),
+          'sha256Foto': buktiFinal.sha256Foto,
+          'statusBuktiLokal': buktiFinal.statusSinkron,
+        },
+        referensiBerkas: [
+          ReferensiBerkasLokal(
+            pathLokal: 'silog_bukti.db#bukti_serah_terima/$idTersimpan',
+            namaBerkas: buktiFinal.namaFileFoto,
+            ukuranByte: buktiFinal.ukuranFotoBytes,
+            checksumSha256: buktiFinal.sha256Foto,
+          ),
+        ],
+        dibuatPada: waktu,
+        diperbaruiPada: waktu,
+      );
+      try {
+        await _antreanRepository.tambahAntrean(antrean);
+      } on IdempotencyDuplikatException {
+        // Enqueue sebelumnya berhasil; gunakan item antrean yang sudah ada.
+      } catch (e) {
+        widget.pengiriman.terapkanBukti(buktiFinal);
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Bukti tersimpan lokal, tetapi gagal masuk antrean sinkronisasi: $e',
+            ),
+          ),
+        );
+        return;
+      }
 
       widget.pengiriman.terapkanBukti(buktiFinal);
 

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../layanan/warna_kapasitas.dart';
 import '../model/pengiriman.dart';
 
 class KartuPengiriman extends StatelessWidget {
@@ -23,17 +24,10 @@ class KartuPengiriman extends StatelessWidget {
     }
   }
 
-  Color _warnaKapasitas(double persen) {
-    if (persen > 100) return Colors.red;
-    if (persen >= 80) return Colors.orange;
-    return Colors.green;
-  }
+  Color _warnaKapasitas(double persen) =>
+      IndikatorKapasitasHelper.warnaDariPersentase(persen);
 
-  String _formatKg(double nilai) {
-    return nilai == nilai.roundToDouble()
-        ? nilai.toStringAsFixed(0)
-        : nilai.toStringAsFixed(1);
-  }
+  String _formatKg(double nilai) => IndikatorKapasitasHelper.formatKg(nilai);
 
   @override
   Widget build(BuildContext context) {

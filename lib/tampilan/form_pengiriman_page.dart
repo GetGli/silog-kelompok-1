@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/data_contoh.dart';
+import '../layanan/auth_service.dart';
+import '../layanan/authorization_guard.dart';
 import '../layanan/kapasitas_validator_service.dart';
+import '../layanan/warna_kapasitas.dart';
 import '../model/armada.dart';
 import '../model/barang.dart';
 import '../model/pelanggan.dart';
@@ -10,8 +13,13 @@ import '../model/pengiriman.dart';
 
 class FormPengirimanPage extends StatefulWidget {
   final List<Pengiriman> daftarSaatIni;
+  final AuthService? authService;
 
-  const FormPengirimanPage({super.key, required this.daftarSaatIni});
+  const FormPengirimanPage({
+    super.key,
+    required this.daftarSaatIni,
+    this.authService,
+  });
 
   @override
   State<FormPengirimanPage> createState() => _FormPengirimanPageState();
@@ -62,17 +70,10 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
     return beratSatuan * jumlah;
   }
 
-  String _formatKg(double nilai) {
-    return nilai == nilai.roundToDouble()
-        ? nilai.toStringAsFixed(0)
-        : nilai.toStringAsFixed(1);
-  }
+  String _formatKg(double nilai) => IndikatorKapasitasHelper.formatKg(nilai);
 
-  Color _warnaKapasitas(double persen) {
-    if (persen > 100) return Colors.red;
-    if (persen >= 80) return Colors.orange;
-    return Colors.green;
-  }
+  Color _warnaKapasitas(double persen) =>
+      IndikatorKapasitasHelper.warnaDariPersentase(persen);
 
   String? _wajib(String? v, String label) {
     if (v == null || v.trim().isEmpty) {
@@ -159,7 +160,23 @@ class _FormPengirimanPageState extends State<FormPengirimanPage> {
     }
   }
 
-  void _simpan() {
+  Future<void> _simpan() async {
+    if (widget.authService != null) {
+      final sesi = await widget.authService!.sesiAktif();
+      try {
+        const AuthorizationGuard().wajibBoleh(
+          sesi,
+          IzinAksi.kelolaRencanaPengiriman,
+        );
+      } on AksesDitolak catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.pesan)));
+        return;
+      }
+    }
+
+    if (!mounted) return;
     final pesanTanggal = _validasiTanggal();
 
     if (!_formKey.currentState!.validate() || pesanTanggal != null) {

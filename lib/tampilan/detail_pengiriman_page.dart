@@ -7,22 +7,29 @@ import 'package:latlong2/latlong.dart';
 
 import '../data/bukti_repository.dart';
 import '../data/koordinat_tujuan.dart';
+import '../layanan/auth_service.dart';
+import '../layanan/authorization_guard.dart';
 import '../layanan/bukti_hash.dart';
+import '../layanan/warna_kapasitas.dart';
 import '../model/bukti_serah_terima.dart';
 import '../model/pengiriman.dart';
 import 'form_serah_terima_page.dart';
 import 'peta_armada_page.dart';
+import 'pindai_page.dart';
 
 /// Layar Detail Pengiriman, Muatan & Peta Titik Tujuan (T-08).
-/// Terhubung dengan Form Serah Terima Offline-First & Bukti SHA-256 (T-09).
+/// Terhubung dengan Form Serah Terima Offline-First & Bukti SHA-256 (T-09)
+/// serta tombol Scan Barcode FEFO (T-10).
 class DetailPengirimanPage extends StatefulWidget {
   final Pengiriman pengiriman;
   final BuktiRepository? repository;
+  final AuthService? authService;
 
   const DetailPengirimanPage({
     super.key,
     required this.pengiriman,
     this.repository,
+    this.authService,
   });
 
   @override
@@ -131,6 +138,20 @@ class _DetailPengirimanPageState extends State<DetailPengirimanPage> {
   }
 
   Future<void> _bukaFormSerahTerima() async {
+    if (widget.authService != null) {
+      final sesi = await widget.authService!.sesiAktif();
+      try {
+        const AuthorizationGuard().wajibBoleh(sesi, IzinAksi.serahTerima);
+      } on AksesDitolak catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.pesan)),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
     final hasil = await Navigator.push<BuktiSerahTerima>(
       context,
       MaterialPageRoute(
@@ -138,6 +159,7 @@ class _DetailPengirimanPageState extends State<DetailPengirimanPage> {
           pengiriman: widget.pengiriman,
           buktiSebelumnya: _buktiLokal,
           repository: _repository,
+          authService: widget.authService,
         ),
       ),
     );
@@ -147,6 +169,32 @@ class _DetailPengirimanPageState extends State<DetailPengirimanPage> {
       _buktiLokal = hasil;
       widget.pengiriman.terapkanBukti(hasil);
     });
+  }
+
+  Future<void> _bukaPindaiFefo() async {
+    if (widget.authService != null) {
+      final sesi = await widget.authService!.sesiAktif();
+      try {
+        const AuthorizationGuard().wajibBoleh(sesi, IzinAksi.validasiFefo);
+      } on AksesDitolak catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.pesan)),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
+    await Navigator.push<List<String>>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PindaiPage(
+          idPengiriman: widget.pengiriman.resi,
+          authService: widget.authService,
+        ),
+      ),
+    );
   }
 
   void _bukaPetaLayarPenuh(LatLng titikAsal, LatLng? titikTujuan) {
@@ -516,6 +564,9 @@ class _DetailPengirimanPageState extends State<DetailPengirimanPage> {
   Widget _kartuRincianBarang(ColorScheme skema) {
     final p = widget.pengiriman;
     final beratTotal = p.barang.beratKg * p.jumlah;
+    final armada = p.armada;
+    final persen = p.persentaseKapasitas;
+    final warnaKapasitas = IndikatorKapasitasHelper.warnaDariPersentase(persen);
 
     return Card(
       child: Padding(
@@ -550,6 +601,40 @@ class _DetailPengirimanPageState extends State<DetailPengirimanPage> {
               ),
             _baris('Harga Satuan', _formatRupiah(p.barang.hargaSatuan)),
             _baris('Nilai Total', _formatRupiah(p.nilaiBarang), tebal: true),
+            if (armada != null) ...[
+              const Divider(height: 20),
+              _baris(
+                'Kendaraan',
+                '${armada.namaKendaraan} (${armada.platNomor})',
+                tebal: true,
+              ),
+              _baris(
+                'Persentase Isi Muatan',
+                '${IndikatorKapasitasHelper.formatKg(p.beratMuatanKg)} / '
+                    '${IndikatorKapasitasHelper.formatKg(armada.kapasitasKg)} kg '
+                    '(${persen.toStringAsFixed(1)}%)',
+                tebal: true,
+              ),
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: (persen / 100).clamp(0.0, 1.0),
+                  minHeight: 7,
+                  color: warnaKapasitas,
+                  backgroundColor: Colors.grey.shade300,
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _bukaPindaiFefo,
+                icon: const Icon(Icons.qr_code_scanner),
+                label: const Text('Scan Barcode FEFO'),
+              ),
+            ),
           ],
         ),
       ),
