@@ -5,8 +5,13 @@ import '../model/pengguna.dart';
 
 class LoginPage extends StatefulWidget {
   final AuthService? authService;
+  final ValueChanged<Pengguna>? onLoginBerhasil;
 
-  const LoginPage({super.key, this.authService});
+  const LoginPage({
+    super.key,
+    this.authService,
+    this.onLoginBerhasil,
+  });
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -76,6 +81,9 @@ class _LoginPageState extends State<LoginPage> {
           content: Text('Berhasil masuk sebagai ${pengguna.role.label}.'),
         ),
       );
+      if (widget.onLoginBerhasil != null) {
+        widget.onLoginBerhasil!(pengguna);
+      }
     } on GagalAutentikasi catch (e) {
       if (!mounted) return;
       setState(() => _pesanError = e.pesan);

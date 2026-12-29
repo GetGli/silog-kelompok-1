@@ -4,10 +4,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:silog_app/data/antrean_sinkronisasi_repository.dart';
 import 'package:sembast/sembast_memory.dart';
 import 'package:silog_app/data/bukti_repository.dart';
 import 'package:silog_app/data/koordinat_tujuan.dart';
 import 'package:silog_app/layanan/bukti_hash.dart';
+import 'package:silog_app/model/antrean_sinkronisasi.dart';
 import 'package:silog_app/model/barang.dart';
 import 'package:silog_app/model/bukti_serah_terima.dart';
 import 'package:silog_app/model/gudang.dart';
@@ -15,6 +17,16 @@ import 'package:silog_app/model/pelanggan.dart';
 import 'package:silog_app/model/pengiriman.dart';
 import 'package:silog_app/tampilan/detail_pengiriman_page.dart';
 import 'package:silog_app/tampilan/form_serah_terima_page.dart';
+
+class _AntreanSinkronisasiGagal implements RepositoriAntreanSinkronisasi {
+  @override
+  Future<AntreanSinkronisasi> tambahAntrean(AntreanSinkronisasi item) async {
+    throw StateError('database antrean tidak tersedia');
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 // Gambar PNG 1x1 transparan valid untuk pengujian tampilan Image.memory.
 final Uint8List _pngContoh = base64Decode(
@@ -315,6 +327,142 @@ void main() {
           find.text('Foto bukti serah terima wajib dilampirkan.'),
           findsOneWidget,
         );
+      },
+    );
+
+    testWidgets(
+      'FormSerahTerimaPage menyimpan metadata bukti ke antrean tanpa blob foto',
+      (tester) async {
+        final buktiRepo = BuktiRepository.untukPengujian(
+          newDatabaseFactoryMemory(),
+          namaDb:
+              'widget_queue_bukti_${DateTime.now().microsecondsSinceEpoch}.db',
+        );
+        final antreanRepo = AntreanSinkronisasiRepository(
+          databaseFactoryOverride: newDatabaseFactoryMemory(),
+        );
+        addTearDown(buktiRepo.tutup);
+        addTearDown(antreanRepo.tutupDatabase);
+
+        final pengiriman = _buatPengirimanContoh();
+        final bukti = _buatBuktiContoh(resi: pengiriman.resi);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FormSerahTerimaPage(
+                          pengiriman: pengiriman,
+                          buktiSebelumnya: bukti,
+                          repository: buktiRepo,
+                          antreanRepository: antreanRepo,
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Buka Form'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Buka Form'));
+        await tester.pumpAndSettle();
+
+        final tombolSimpan = find.text('Simpan Bukti Serah Terima');
+        await tester.scrollUntilVisible(
+          tombolSimpan,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(tombolSimpan);
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+
+        final semuaAntrean = await tester.runAsync(
+          antreanRepo.ambilSemuaAntrean,
+        );
+        final itemAntrean = semuaAntrean!.single;
+        expect(itemAntrean.jenisEntitas, 'serah_terima');
+        expect(itemAntrean.payload['resi'], pengiriman.resi);
+        expect(itemAntrean.payload.containsKey('fotoBytes'), isFalse);
+        expect(itemAntrean.referensiBerkas, hasLength(1));
+        expect(
+          itemAntrean.referensiBerkas.single.checksumSha256,
+          bukti.sha256Foto,
+        );
+        final buktiTersimpan = await tester.runAsync(
+          () => buktiRepo.ambilBerdasarkanResi(pengiriman.resi),
+        );
+        expect(buktiTersimpan, isNotNull);
+      },
+    );
+
+    testWidgets(
+      'FormSerahTerimaPage menampilkan kegagalan enqueue tetapi menyimpan bukti lokal',
+      (tester) async {
+        final buktiRepo = BuktiRepository.untukPengujian(
+          newDatabaseFactoryMemory(),
+          namaDb:
+              'widget_queue_failure_${DateTime.now().microsecondsSinceEpoch}.db',
+        );
+        addTearDown(buktiRepo.tutup);
+
+        final pengiriman = _buatPengirimanContoh();
+        final bukti = _buatBuktiContoh(resi: pengiriman.resi);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => FormSerahTerimaPage(
+                          pengiriman: pengiriman,
+                          buktiSebelumnya: bukti,
+                          repository: buktiRepo,
+                          antreanRepository: _AntreanSinkronisasiGagal(),
+                        ),
+                      ),
+                    );
+                  },
+                  child: const Text('Buka Form'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('Buka Form'));
+        await tester.pumpAndSettle();
+
+        final tombolSimpan = find.text('Simpan Bukti Serah Terima');
+        await tester.scrollUntilVisible(
+          tombolSimpan,
+          300,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(tombolSimpan);
+        await tester.pump();
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 100)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.textContaining('gagal masuk antrean sinkronisasi'),
+          findsOneWidget,
+        );
+        final buktiTersimpan = await tester.runAsync(
+          () => buktiRepo.ambilBerdasarkanResi(pengiriman.resi),
+        );
+        expect(buktiTersimpan, isNotNull);
       },
     );
   });

@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'data/preferensi.dart';
-import 'tampilan/daftar_pengiriman_page.dart';
+import 'layanan/auth_service.dart';
+import 'tampilan/landing_page.dart';
 
 void main() => runApp(const SiLogApp());
 
@@ -16,9 +17,16 @@ class SiLogApp extends StatefulWidget {
 
 class _SiLogAppState extends State<SiLogApp> {
   final _preferensi = Preferensi();
+  final _authService = AuthService();
 
   bool _modeGelap = false;
   bool _memuatPreferensi = true;
+
+  @override
+  void dispose() {
+    _authService.tutup();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -72,9 +80,10 @@ class _SiLogAppState extends State<SiLogApp> {
       themeMode: _modeGelap ? ThemeMode.dark : ThemeMode.light,
       home: _memuatPreferensi
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-          : DaftarPengirimanPage(
+          : LandingPage(
               modeGelap: _modeGelap,
               onModeGelapChanged: _ubahModeGelap,
+              authService: _authService,
             ),
     );
   }
