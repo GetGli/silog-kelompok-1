@@ -34,6 +34,7 @@ class _PetaArmadaPageState extends State<PetaArmadaPage> {
   LatLng? _posisiSaya;
   String? _pesanError;
   double? _ketelitian;
+  bool _petaGagalMuat = false;
 
   Future<void> _bacaPosisi() async {
     setState(() => _pesanError = null);
@@ -88,6 +89,38 @@ class _PetaArmadaPageState extends State<PetaArmadaPage> {
                 style: TextStyle(color: Colors.red.shade900),
               ),
             ),
+          if (_petaGagalMuat)
+            Container(
+              width: double.infinity,
+              color: Colors.amber.withValues(alpha: 0.16),
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.wifi_off, size: 20, color: Colors.amber.shade900),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.fokusTitik != null
+                          ? 'Peta offline tidak tersedia. Koordinat tujuan: '
+                                '${widget.fokusTitik!.latitude.toStringAsFixed(6)}, '
+                                '${widget.fokusTitik!.longitude.toStringAsFixed(6)}'
+                          : 'Peta offline tidak tersedia. Koordinat asal: '
+                                '${titikAsal.latitude.toStringAsFixed(6)}, '
+                                '${titikAsal.longitude.toStringAsFixed(6)}',
+                      style: TextStyle(
+                        color: Colors.amber.shade900,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() => _petaGagalMuat = false),
+                    child: const Text('Coba Lagi'),
+                  ),
+                ],
+              ),
+            ),
           Expanded(
             child: FlutterMap(
               mapController: _peta,
@@ -99,6 +132,15 @@ class _PetaArmadaPageState extends State<PetaArmadaPage> {
                 TileLayer(
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'id.ac.ulbi.silog',
+                  errorTileCallback: (tile, error, stackTrace) {
+                    if (!_petaGagalMuat && mounted) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted && !_petaGagalMuat) {
+                          setState(() => _petaGagalMuat = true);
+                        }
+                      });
+                    }
+                  },
                 ),
                 PolylineLayer(
                   polylines: [

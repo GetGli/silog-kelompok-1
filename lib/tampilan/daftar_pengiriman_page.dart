@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../data/data_contoh.dart';
 import '../data/stok_repository.dart';
 import '../layanan/auth_service.dart';
+import '../layanan/authorization_guard.dart';
+import '../layanan/warna_kapasitas.dart';
 import '../model/armada.dart';
 import '../model/pengiriman.dart';
 import '../widget/kartu_pengiriman.dart';
@@ -45,23 +47,36 @@ class _DaftarPengirimanPageState extends State<DaftarPengirimanPage> {
       ? _daftar
       : _daftar.where((p) => p.status == _filterStatus).toList();
 
-  Color _warnaKapasitas(double persen) {
-    if (persen > 100) return Colors.red;
-    if (persen >= 80) return Colors.orange;
-    return Colors.green;
-  }
+  Color _warnaKapasitas(double persen) =>
+      IndikatorKapasitasHelper.warnaDariPersentase(persen);
 
-  String _formatKg(double nilai) {
-    return nilai == nilai.roundToDouble()
-        ? nilai.toStringAsFixed(0)
-        : nilai.toStringAsFixed(1);
-  }
+  String _formatKg(double nilai) => IndikatorKapasitasHelper.formatKg(nilai);
 
   Future<void> _bukaFormulir() async {
+    if (widget.authService != null) {
+      final sesi = await widget.authService!.sesiAktif();
+      try {
+        const AuthorizationGuard().wajibBoleh(
+          sesi,
+          IzinAksi.kelolaRencanaPengiriman,
+        );
+      } on AksesDitolak catch (e) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.pesan)),
+        );
+        return;
+      }
+    }
+
+    if (!mounted) return;
     final hasil = await Navigator.push<Pengiriman>(
       context,
       MaterialPageRoute(
-        builder: (_) => FormPengirimanPage(daftarSaatIni: _daftar),
+        builder: (_) => FormPengirimanPage(
+          daftarSaatIni: _daftar,
+          authService: widget.authService,
+        ),
       ),
     );
 
@@ -98,7 +113,10 @@ class _DaftarPengirimanPageState extends State<DaftarPengirimanPage> {
             final dihapus = await Navigator.push<bool>(
               context,
               MaterialPageRoute(
-                builder: (_) => DetailPengirimanPage(pengiriman: item),
+                builder: (_) => DetailPengirimanPage(
+                  pengiriman: item,
+                  authService: widget.authService,
+                ),
               ),
             );
 
@@ -298,7 +316,9 @@ class _DaftarPengirimanPageState extends State<DaftarPengirimanPage> {
               onPressed: () async {
                 final hasil = await Navigator.push<List<String>>(
                   context,
-                  MaterialPageRoute(builder: (_) => const PindaiPage()),
+                  MaterialPageRoute(
+                    builder: (_) => PindaiPage(authService: widget.authService),
+                  ),
                 );
                 if (!context.mounted || hasil == null || hasil.isEmpty) return;
 
